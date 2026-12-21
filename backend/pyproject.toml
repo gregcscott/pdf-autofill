@@ -1,0 +1,29 @@
+[project]
+name = "pdf-autofill-api"
+version = "0.1.0"
+description = "Prior authorization PDF autofill: API, ingestion and seed data"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14",
+    "faker>=30",
+    "fastapi>=0.115",
+    "jsonschema>=4.23",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+    "pypdf[crypto]>=5",
+    "sqlalchemy>=2.0.36",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2",
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

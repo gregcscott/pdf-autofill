@@ -1,0 +1,207 @@
+[
+  {
+    "id": "aetna-rx-precertification",
+    "title": "Aetna Medical Exception / Prior Authorization / Precertification Request for Prescription Medications",
+    "publisher": "Aetna",
+    "category": "pharmacy",
+    "url": "https://es.aetna.com/content/dam/aetna/pdfs/aetnacom/healthcare-professionals/documents-forms/precertification-request-for-prescription-drugs.pdf",
+    "file": "pdfs/aetna-rx-precertification.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "34374291e35838e92b1ea2178d8de573a74db46d1494586d87192fcd3b7c4316",
+    "bytes": 1393545,
+    "kind": "acroform",
+    "pages": 6,
+    "encrypted": false,
+    "widgets": 78,
+    "field_types": {
+      "Tx": 35,
+      "Btn": 42,
+      "Sig": 1
+    }
+  },
+  {
+    "id": "aetna-medicare-specialty-precert",
+    "title": "Aetna Medicare Specialty Medication Precertification Request",
+    "publisher": "Aetna",
+    "category": "pharmacy",
+    "url": "https://www.aetna.com/content/dam/aetna/pdfs/aetnacom/pharmacy-insurance/healthcare-professional/documents/medicare-specialty-medication-precert-request.pdf",
+    "file": "pdfs/aetna-medicare-specialty-precert.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "f4c2f3c08eec1279d828e1b067ae6a2142ce0bb52718ef9a60ed2e979eaf2e17",
+    "bytes": 828922,
+    "kind": "acroform",
+    "pages": 3,
+    "encrypted": false,
+    "widgets": 152,
+    "field_types": {
+      "Btn": 51,
+      "Tx": 101
+    }
+  },
+  {
+    "id": "caremark-fep-coverage-determination",
+    "title": "CVS Caremark FEP Medicare Prescription Drug Program Coverage Determination Request",
+    "publisher": "CVS Caremark",
+    "category": "pharmacy",
+    "url": "https://www.caremark.com/portal/asset/FEP_MPDP_CD_Form.pdf",
+    "file": "pdfs/caremark-fep-coverage-determination.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "51a6026b16ab68ee7958d2fa6704b8d9ff9a67350168b92f8d70a58eb5390956",
+    "bytes": 332366,
+    "kind": "acroform",
+    "pages": 5,
+    "encrypted": false,
+    "widgets": 91,
+    "field_types": {
+      "Tx": 56,
+      "Btn": 33,
+      "Sig": 2
+    }
+  },
+  {
+    "id": "tdi-nofr001-health-care-services",
+    "title": "Texas Standard Prior Authorization Request Form for Health Care Services (NOFR001)",
+    "publisher": "Texas Department of Insurance",
+    "category": "medical",
+    "url": "https://www.tdi.texas.gov/forms/lhlifehealth/nofr001.pdf",
+    "file": "pdfs/tdi-nofr001-health-care-services.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "c5dd439b0a695eac3acf0e85b7023445911e0b31af3ee61de30f4775e44ec748",
+    "bytes": 1560361,
+    "kind": "acroform",
+    "pages": 2,
+    "encrypted": false,
+    "widgets": 98,
+    "field_types": {
+      "Tx": 66,
+      "Btn": 32
+    }
+  },
+  {
+    "id": "tdi-nofr002-prescription-drug",
+    "title": "Texas Standard Prior Authorization Request Form for Prescription Drug Benefits (NOFR002)",
+    "publisher": "Texas Department of Insurance",
+    "category": "pharmacy",
+    "url": "https://www.tdi.texas.gov/forms/lhlifehealth/nofr002-prior-authorization-form-prescription-drug-benefits.pdf",
+    "file": "pdfs/tdi-nofr002-prescription-drug.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "2765b8b4c943a363302bbe83285de210f370d633fe92a4374c636e4f5b34b36e",
+    "bytes": 245766,
+    "kind": "acroform",
+    "pages": 3,
+    "encrypted": false,
+    "widgets": 127,
+    "field_types": {
+      "Tx": 117,
+      "Btn": 9,
+      "Sig": 1
+    }
+  },
+  {
+    "id": "wa-hca-ump-coverage-determination",
+    "title": "UMP Medicare Coverage Determination / Prior Authorization Request",
+    "publisher": "Washington State Health Care Authority",
+    "category": "pharmacy",
+    "url": "https://hca.wa.gov/assets/pebb/ump-medicare-coverage-determination-pa-request.pdf",
+    "file": "pdfs/wa-hca-ump-coverage-determination.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "1e9b4696374aab3909cef853cb0a18c0011df0b7516869fac3f312550c29a782",
+    "bytes": 285233,
+    "kind": "acroform",
+    "pages": 7,
+    "encrypted": false,
+    "widgets": 88,
+    "field_types": {
+      "Tx": 55,
+      "Btn": 31,
+      "Sig": 2
+    }
+  },
+  {
+    "id": "maryland-medicaid-general",
+    "title": "Maryland Medicaid General Prior Authorization Form",
+    "publisher": "Maryland Department of Health",
+    "category": "pharmacy",
+    "url": "https://health.maryland.gov/mmcp/pap/docs/PA%20Forms/General%20%20PA%20Form.pdf",
+    "file": "pdfs/maryland-medicaid-general.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "dc3df08f110b98fab9617fd0520aaaedc852d220ca98e0cabae092c6ccdaeecb",
+    "bytes": 92761,
+    "kind": "acroform",
+    "pages": 1,
+    "encrypted": false,
+    "widgets": 32,
+    "field_types": {
+      "Tx": 21,
+      "Btn": 11
+    }
+  },
+  {
+    "id": "illinois-medicaid-hfs1409x",
+    "title": "Illinois Medicaid Pharmacy Prior Authorization Request (HFS 1409X)",
+    "publisher": "Illinois Department of Healthcare and Family Services",
+    "category": "pharmacy",
+    "url": "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/sitecollectiondocuments/hfs1409x.pdf",
+    "file": "pdfs/illinois-medicaid-hfs1409x.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "d4f5b505ab8a6ce286a12af6a8af5e89166350695deee0098f823294544882ee",
+    "bytes": 1082479,
+    "kind": "xfa",
+    "pages": 2,
+    "encrypted": false,
+    "widgets": 51,
+    "field_types": {
+      "Btn": 9,
+      "Tx": 41,
+      "Sig": 1
+    }
+  },
+  {
+    "id": "cms-part-d-coverage-determination",
+    "title": "CMS Model Request for Medicare Prescription Drug Coverage Determination",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "category": "pharmacy",
+    "url": "https://www.cms.gov/files/document/modelcoveragedeterminationrequestformpdf",
+    "file": "pdfs/cms-part-d-coverage-determination.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "312ef9ca2e401347c00ed718324b80dad32b9c4c39e37836ebfc7f61d20daca3",
+    "bytes": 32022,
+    "kind": "flat",
+    "pages": 2,
+    "encrypted": false,
+    "widgets": 0,
+    "field_types": {}
+  },
+  {
+    "id": "cigna-general-injectables",
+    "title": "Cigna General Injectables Prior Authorization Form",
+    "publisher": "Cigna",
+    "category": "pharmacy",
+    "url": "https://static.cigna.com/assets/chcp/pdf/resourceLibrary/prescription/GeneralInjectables.pdf",
+    "file": "pdfs/cigna-general-injectables.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "4bafee7e85485c6218b311d4ce28a51fe59a7319f79d6af0d27841148ff40bbd",
+    "bytes": 285122,
+    "kind": "flat",
+    "pages": 2,
+    "encrypted": false,
+    "widgets": 0,
+    "field_types": {}
+  },
+  {
+    "id": "kentucky-medicaid-universal",
+    "title": "Kentucky Medicaid Universal Prior Authorization Request Form",
+    "publisher": "Kentucky Department for Medicaid Services",
+    "category": "pharmacy",
+    "url": "https://chfs.ky.gov/agencies/dms/dpo/ppb/Documents/KY_PARequestForm_universal_general-MI%2010_17_2023%20FINAL.pdf",
+    "file": "pdfs/kentucky-medicaid-universal.pdf",
+    "retrieved": "2026-12-21",
+    "sha256": "b461e5469dd9318d9eeb383e013b49351dc34b83ed7806b6bb8407eac8a05829",
+    "bytes": 414928,
+    "kind": "flat",
+    "pages": 6,
+    "encrypted": false,
+    "widgets": 0,
+    "field_types": {}
+  }
+]

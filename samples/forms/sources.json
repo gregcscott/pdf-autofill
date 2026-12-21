@@ -1,0 +1,79 @@
+[
+  {
+    "id": "aetna-rx-precertification",
+    "title": "Aetna Medical Exception / Prior Authorization / Precertification Request for Prescription Medications",
+    "publisher": "Aetna",
+    "category": "pharmacy",
+    "url": "https://es.aetna.com/content/dam/aetna/pdfs/aetnacom/healthcare-professionals/documents-forms/precertification-request-for-prescription-drugs.pdf"
+  },
+  {
+    "id": "aetna-medicare-specialty-precert",
+    "title": "Aetna Medicare Specialty Medication Precertification Request",
+    "publisher": "Aetna",
+    "category": "pharmacy",
+    "url": "https://www.aetna.com/content/dam/aetna/pdfs/aetnacom/pharmacy-insurance/healthcare-professional/documents/medicare-specialty-medication-precert-request.pdf"
+  },
+  {
+    "id": "caremark-fep-coverage-determination",
+    "title": "CVS Caremark FEP Medicare Prescription Drug Program Coverage Determination Request",
+    "publisher": "CVS Caremark",
+    "category": "pharmacy",
+    "url": "https://www.caremark.com/portal/asset/FEP_MPDP_CD_Form.pdf"
+  },
+  {
+    "id": "tdi-nofr001-health-care-services",
+    "title": "Texas Standard Prior Authorization Request Form for Health Care Services (NOFR001)",
+    "publisher": "Texas Department of Insurance",
+    "category": "medical",
+    "url": "https://www.tdi.texas.gov/forms/lhlifehealth/nofr001.pdf"
+  },
+  {
+    "id": "tdi-nofr002-prescription-drug",
+    "title": "Texas Standard Prior Authorization Request Form for Prescription Drug Benefits (NOFR002)",
+    "publisher": "Texas Department of Insurance",
+    "category": "pharmacy",
+    "url": "https://www.tdi.texas.gov/forms/lhlifehealth/nofr002-prior-authorization-form-prescription-drug-benefits.pdf"
+  },
+  {
+    "id": "wa-hca-ump-coverage-determination",
+    "title": "UMP Medicare Coverage Determination / Prior Authorization Request",
+    "publisher": "Washington State Health Care Authority",
+    "category": "pharmacy",
+    "url": "https://hca.wa.gov/assets/pebb/ump-medicare-coverage-determination-pa-request.pdf"
+  },
+  {
+    "id": "maryland-medicaid-general",
+    "title": "Maryland Medicaid General Prior Authorization Form",
+    "publisher": "Maryland Department of Health",
+    "category": "pharmacy",
+    "url": "https://health.maryland.gov/mmcp/pap/docs/PA%20Forms/General%20%20PA%20Form.pdf"
+  },
+  {
+    "id": "illinois-medicaid-hfs1409x",
+    "title": "Illinois Medicaid Pharmacy Prior Authorization Request (HFS 1409X)",
+    "publisher": "Illinois Department of Healthcare and Family Services",
+    "category": "pharmacy",
+    "url": "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/sitecollectiondocuments/hfs1409x.pdf"
+  },
+  {
+    "id": "cms-part-d-coverage-determination",
+    "title": "CMS Model Request for Medicare Prescription Drug Coverage Determination",
+    "publisher": "Centers for Medicare & Medicaid Services",
+    "category": "pharmacy",
+    "url": "https://www.cms.gov/files/document/modelcoveragedeterminationrequestformpdf"
+  },
+  {
+    "id": "cigna-general-injectables",
+    "title": "Cigna General Injectables Prior Authorization Form",
+    "publisher": "Cigna",
+    "category": "pharmacy",
+    "url": "https://static.cigna.com/assets/chcp/pdf/resourceLibrary/prescription/GeneralInjectables.pdf"
+  },
+  {
+    "id": "kentucky-medicaid-universal",
+    "title": "Kentucky Medicaid Universal Prior Authorization Request Form",
+    "publisher": "Kentucky Department for Medicaid Services",
+    "category": "pharmacy",
+    "url": "https://chfs.ky.gov/agencies/dms/dpo/ppb/Documents/KY_PARequestForm_universal_general-MI%2010_17_2023%20FINAL.pdf"
+  }
+]
