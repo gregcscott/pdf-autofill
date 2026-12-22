@@ -149,3 +149,59 @@ class AnswerKeySaved(BaseModel):
     form_id: str
     path: str
     fields: int
+
+
+# --------------------------------------------------------------------------- fills (nothing about a fill is saved)
+
+
+class FillPreviewRequest(BaseModel):
+    template_id: int
+    patient_id: int
+
+
+class FillTemplateOut(BaseModel):
+    id: int
+    payer: str
+    name: str
+    version: int
+    page_count: int
+    pages: list[PageOut]
+
+
+class FillFieldOut(BaseModel):
+    id: int
+    number: int
+    pdf_field_name: str
+    field_type: str  # text | checkbox | radio | dropdown | listbox | signature
+    page: int
+    widgets: list[WidgetOut]  # displayed coordinates, as on the review screen
+    label: str
+    section: str
+    description: str
+    canonical_key: str | None
+    canonical_label: str | None
+    category: str | None  # the canonical field's category; "request" fields are typed in at fill time
+    options: list[dict[str, str]]  # dropdown/listbox {value, label}
+    export_values: list[str]  # checkbox/radio state names
+    option_labels: dict[str, str]  # state name -> what it means, from review
+    max_len: int | None
+    flags: list[str]
+    # What to start with: text, a dropdown option's value, or the state name of the box to tick. None when blank.
+    value: str | None
+    from_record: bool  # value came from the patient record
+    # The record's value when it can't go in as is: boxes the user ticks, or a dropdown value no option matches.
+    record_value: str | None
+    note: str | None
+
+
+class FillPreview(BaseModel):
+    template: FillTemplateOut
+    patient: PatientListItem
+    fields: list[FillFieldOut]
+
+
+class FillPdfRequest(BaseModel):
+    template_id: int
+    # Field id -> final value: text, a dropdown option's value, or the state name of the box or radio button to
+    # tick. Fields left out, or sent empty, are left blank.
+    values: dict[int, str | None] = Field(default_factory=dict)

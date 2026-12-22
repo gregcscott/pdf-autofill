@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { api } from "../api/client";
 import type { CanonicalCategory, CanonicalField, PatientListItem } from "../api/types";
@@ -103,9 +103,14 @@ function PatientDetailPanel({ id, onClose }: { id: number; onClose: () => void }
     <aside className="panel detail">
       <header className="panel-header">
         <h2>{patient.data?.summary.name ?? "Patient"}</h2>
-        <button className="icon-button" onClick={onClose} aria-label="Close">
-          ×
-        </button>
+        <div className="header-group">
+          <Link className="button primary" to={`/fill?patient=${id}`}>
+            Fill a form
+          </Link>
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
       </header>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "canonical"} onClick={() => setTab("canonical")}>

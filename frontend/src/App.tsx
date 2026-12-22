@@ -2,8 +2,8 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
 
 import { usingStubs } from "./api/client";
 import { ClinicPicker, ClinicProvider } from "./clinic";
+import { FillPage } from "./pages/FillPage";
 import { PatientsPage } from "./pages/PatientsPage";
-import { FillPage } from "./pages/Placeholders";
 import { TemplateReviewPage } from "./pages/TemplateReviewPage";
 import { TemplatesPage } from "./pages/TemplatesPage";
 

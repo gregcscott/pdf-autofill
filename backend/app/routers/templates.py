@@ -1,4 +1,3 @@
-from collections import OrderedDict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
@@ -22,7 +21,7 @@ from app.schemas import (
     TemplateSummary,
     WidgetOut,
 )
-from app.storage import Storage, get_storage
+from app.storage import Storage, cached_pdf, get_storage
 
 router = APIRouter(tags=["templates"])
 
@@ -117,22 +116,6 @@ def _get_template(session: Session, template_id: int) -> Template:
     return template
 
 
-# Recently used PDFs, so scrolling through a template's pages doesn't fetch it from storage for every page.
-# Keys are content hashes, so entries never go stale.
-_pdf_cache: OrderedDict[str, bytes] = OrderedDict()
-
-
-def _pdf_bytes(storage: Storage, key: str) -> bytes:
-    if key in _pdf_cache:
-        _pdf_cache.move_to_end(key)
-        return _pdf_cache[key]
-    data = storage.get(key)
-    _pdf_cache[key] = data
-    while len(_pdf_cache) > 8:
-        _pdf_cache.popitem(last=False)
-    return data
-
-
 # --------------------------------------------------------------------------- endpoints
 
 
@@ -214,7 +197,7 @@ def retry_ingestion(
     template = _get_template(session, template_id)
     if template.status not in (TemplateStatus.FAILED, TemplateStatus.PROCESSING):
         raise HTTPException(409, "Only failed templates can be ingested again.")
-    run_ingestion(session, labeler, template, _pdf_bytes(storage, template.storage_key))
+    run_ingestion(session, labeler, template, cached_pdf(storage, template.storage_key))
     session.refresh(template)
     return _detail(template)
 
@@ -286,7 +269,7 @@ def page_image(
     template = _get_template(session, template_id)
     if not 0 <= page < template.page_count:
         raise HTTPException(404, "Page not found")
-    png = page_png(_pdf_bytes(storage, template.storage_key), page, width)
+    png = page_png(cached_pdf(storage, template.storage_key), page, width)
     # A template's PDF never changes, so its page images don't either.
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=86400, immutable"})
 
@@ -295,7 +278,7 @@ def page_image(
 def template_pdf(template_id: int, session: SessionDep, storage: StorageDep) -> Response:
     template = _get_template(session, template_id)
     return Response(
-        _pdf_bytes(storage, template.storage_key),
+        cached_pdf(storage, template.storage_key),
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{template.filename}"'},
     )

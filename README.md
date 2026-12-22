@@ -45,12 +45,21 @@ make eval-replay   # free: scores the recorded responses again
 `samples/eval-results/` and saves the responses to `backend/tests/fixtures/labeling/`, which `make test`
 replays. `make test` never calls the API.
 
+## Filling a form
+
+Under **Fill a form**, pick a patient (from the clinic chosen in the top bar) and a template marked ready. Each
+field starts with the patient's value, read through the canonical links exactly as stored. Type in the request
+details, tick the boxes (the record's value is shown next to them as a hint), check the rest against the page
+preview, then **Download PDF**. The PDF is filled and flattened; text that doesn't fit, even shrunk, is printed in
+full on a continuation sheet at the end. Signatures stay blank. Nothing about a fill is saved.
+
 ## Layout
 
 ```
 backend/          FastAPI app (Python 3.12, uv)
   app/            API, models, mapping lookups, storage, eval command
   app/ingest/     field extraction, page rendering, LLM labeling, ingestion
+  app/fill/       value lookup for the preview, PDF fill and flatten (text fitting, continuation sheet)
   app/pdf/        PDF kind detection
   app/seed/       canonical schema v1, test clinic shapes, synthetic patient generator
   alembic/        database migrations

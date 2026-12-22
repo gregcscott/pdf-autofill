@@ -1,5 +1,6 @@
 """Storage for uploaded template PDFs: S3 (or an S3-compatible server locally), or memory in tests."""
 
+from collections import OrderedDict
 from functools import lru_cache
 from typing import Protocol
 
@@ -63,3 +64,19 @@ class MemoryStorage:
 @lru_cache
 def get_storage() -> Storage:
     return S3Storage(settings.s3_bucket, settings.s3_endpoint_url)
+
+
+# Recently used template PDFs, so scrolling through a template's pages or filling it again doesn't fetch it from
+# storage every time. Keys are content hashes, so entries never go stale.
+_pdf_cache: OrderedDict[str, bytes] = OrderedDict()
+
+
+def cached_pdf(storage: Storage, key: str) -> bytes:
+    if key in _pdf_cache:
+        _pdf_cache.move_to_end(key)
+        return _pdf_cache[key]
+    data = storage.get(key)
+    _pdf_cache[key] = data
+    while len(_pdf_cache) > 8:
+        _pdf_cache.popitem(last=False)
+    return data

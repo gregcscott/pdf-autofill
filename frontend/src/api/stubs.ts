@@ -5,6 +5,8 @@ import type {
   CanonicalFieldCreate,
   Clinic,
   FieldType,
+  FillField,
+  FillPreview,
   PatientDetail,
   Rect,
   TemplateDetail,
@@ -287,7 +289,7 @@ export const stubApi: Api = {
     return delay(created);
   },
 
-  listTemplates: () => delay(templates.map(toSummary)),
+  listTemplates: (status) => delay(templates.filter((t) => !status || t.status === status).map(toSummary)),
   uploadTemplate: async (file, payer, name) => {
     if (!file.name.toLowerCase().endsWith(".pdf")) throw new ApiError(422, "That file isn't a PDF.");
     const t = makeTemplate(Math.max(...templates.map((x) => x.id)) + 1, payer, name, "needs_review");
@@ -330,4 +332,81 @@ export const stubApi: Api = {
     return delay({ form_id: t.sample_form_id, path: `samples/answer-keys/${t.sample_form_id}.json`, fields: t.fields.length });
   },
   pageImageUrl: (templateId) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(stubPageSvg(findTemplate(templateId)))}`,
+
+  previewFill: async (templateId, patientId) => {
+    const t = findTemplate(templateId);
+    if (t.status !== "ready") throw new ApiError(409, "Only templates marked ready can be filled. Finish reviewing this one first.");
+    const patient = patients.find((p) => p.id === patientId);
+    if (!patient) throw new ApiError(404, "Patient not found");
+    const preview: FillPreview = {
+      template: { id: t.id, payer: t.payer, name: t.name, version: t.version, page_count: t.page_count, pages: t.pages },
+      patient: { id: patient.id, clinic_id: patient.clinic_id, summary: patient.summary },
+      fields: t.fields.map((f) => stubFillField(f, patient)),
+    };
+    return delay(preview, 300);
+  },
+  fillPdf: async (templateId, values) => {
+    const t = findTemplate(templateId);
+    const lines = t.fields.filter((f) => values[f.id]).map((f) => `${f.number}. ${f.label}: ${values[f.id]}`);
+    const blob = new Blob([stubPdf([`${t.payer}: ${t.name} (stub PDF)`, ...lines])], { type: "application/pdf" });
+    return delay({ blob, filename: `${t.payer} ${t.name} (filled).pdf`, pageCount: 1, continuedFields: 0 }, 800);
+  },
 };
+
+/** Same rules as backend/app/fill/service.py: text goes in as is, dropdowns only on an exact match, boxes never. */
+function stubFillField(f: TemplateField, patient: PatientDetail): FillField {
+  const linked = canonicalFields.find((c) => c.key === f.canonical_key);
+  const raw = f.canonical_key ? patient.canonical[f.canonical_key] : undefined;
+  const text = raw == null || raw === "" ? null : String(raw);
+  let value: string | null = null;
+  let record_value: string | null = null;
+  if (text && (f.field_type === "checkbox" || f.field_type === "radio")) record_value = text;
+  else if (text && f.field_type !== "signature") value = text;
+  return {
+    id: f.id,
+    number: f.number,
+    pdf_field_name: f.pdf_field_name,
+    field_type: f.field_type,
+    page: f.page,
+    widgets: f.widgets,
+    label: f.label,
+    section: f.section,
+    description: f.description,
+    canonical_key: f.canonical_key,
+    canonical_label: linked?.label ?? null,
+    category: linked?.category ?? null,
+    options: f.options,
+    export_values: f.export_values,
+    option_labels: f.option_labels,
+    max_len: f.max_len,
+    flags: f.flags,
+    value,
+    from_record: value !== null,
+    record_value,
+    note: null,
+  };
+}
+
+/** A one-page PDF listing the given lines (ASCII only), standing in for a filled form. */
+function stubPdf(lines: string[]): string {
+  const escape = (s: string) => s.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, "\\$&");
+  const text = lines.map((line, i) => `BT /F1 10 Tf 54 ${740 - i * 14} Td (${escape(line)}) Tj ET`).join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => {
+    const offset = out.length;
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  out += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return out;
+}

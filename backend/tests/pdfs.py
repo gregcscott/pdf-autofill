@@ -27,6 +27,10 @@ from pypdf.generic import (
 )
 
 
+# A ticked box draws a solid black square over its whole 10 x 10 box; unticked, nothing.
+ON_APPEARANCE = b"0 g 0 0 10 10 re f"
+
+
 def _name(n: str) -> NameObject:
     return NameObject(n)
 
@@ -58,9 +62,9 @@ class _Builder:
         page[_name("/Annots")] = ArrayObject()
         return page
 
-    def _appearance(self) -> object:
+    def _appearance(self, content: bytes = b"") -> object:
         stream = DecodedStreamObject()
-        stream.set_data(b"")
+        stream.set_data(content)
         stream[_name("/Type")] = _name("/XObject")
         stream[_name("/Subtype")] = _name("/Form")
         stream[_name("/BBox")] = _rect(0, 0, 10, 10)
@@ -78,7 +82,11 @@ class _Builder:
 
     def states(self, on: str) -> DictionaryObject:
         return DictionaryObject(
-            {_name("/N"): DictionaryObject({_name(f"/{on}"): self._appearance(), _name("/Off"): self._appearance()})}
+            {
+                _name("/N"): DictionaryObject(
+                    {_name(f"/{on}"): self._appearance(ON_APPEARANCE), _name("/Off"): self._appearance()}
+                )
+            }
         )
 
     def field(self, page, rect, name: str, ft: str, **entries):
@@ -175,3 +183,43 @@ def make_xfa_pdf() -> bytes:
     buffer = io.BytesIO()
     b.writer.write(buffer)
     return buffer.getvalue()
+
+
+def make_fill_form() -> bytes:
+    """A one-page form for filling edge cases:
+
+    [member_id]   comb text, 10 cells, black border from /MK and no appearance stream (drawn from /MK when flattened)
+    [short]       a tiny text box, too small for most values
+    [notes]       multiline text in blue (DA "0 0 1 rg")
+    [sideways]    text whose widget is rotated 90 degrees (/MK /R 90)
+    a link annotation, which flattening keeps
+    """
+    b = _Builder()
+    p = b.page([(72, 760, "Fill edge cases"), (72, 704, "Member ID:"), (72, 654, "Short:"), (72, 604, "Notes:")])
+    b.field(
+        p,
+        (150, 700, 350, 720),
+        "member_id",
+        "/Tx",
+        Ff=NumberObject(1 << 24),
+        MaxLen=NumberObject(10),
+        MK=DictionaryObject({_name("/BC"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(0)])}),
+        DA=TextStringObject("/Helv 0 Tf 0 g"),
+    )
+    b.field(p, (150, 650, 190, 662), "short", "/Tx", DA=TextStringObject("/Helv 10 Tf 0 g"))
+    b.field(
+        p, (150, 500, 450, 615), "notes", "/Tx", Ff=NumberObject(1 << 12), DA=TextStringObject("/Helv 10 Tf 0 0 1 rg")
+    )
+    b.field(
+        p,
+        (500, 300, 520, 500),
+        "sideways",
+        "/Tx",
+        MK=DictionaryObject({_name("/R"): NumberObject(90)}),
+        DA=TextStringObject("/Helv 10 Tf 0 g"),
+    )
+    link = DictionaryObject(
+        {_name("/Type"): _name("/Annot"), _name("/Subtype"): _name("/Link"), _name("/Rect"): _rect(72, 100, 200, 120)}
+    )
+    p["/Annots"].append(b.writer._add_object(link))
+    return b.finish()

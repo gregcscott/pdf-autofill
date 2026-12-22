@@ -134,3 +134,53 @@ export interface AnswerKeySaved {
   path: string;
   fields: number;
 }
+
+// ----------------------------------------------------------------------------- fills (nothing about a fill is saved)
+
+export interface FillField {
+  id: number;
+  number: number;
+  pdf_field_name: string;
+  field_type: FieldType;
+  page: number;
+  widgets: { page: number; rect: Rect; export_value: string | null }[];
+  label: string;
+  section: string;
+  description: string;
+  canonical_key: string | null;
+  canonical_label: string | null;
+  /** The canonical field's category. "request" fields are typed in at fill time. */
+  category: CanonicalCategory | null;
+  options: { value: string; label: string }[];
+  export_values: string[];
+  option_labels: Record<string, string>;
+  max_len: number | null;
+  flags: string[];
+  /** What to start with: text, a dropdown option's value, or the state name of the box to tick. */
+  value: string | null;
+  from_record: boolean;
+  /** The record's value when it can't go in as is: boxes the user ticks, or a dropdown value no option matches. */
+  record_value: string | null;
+  note: string | null;
+}
+
+export interface FillPreview {
+  template: {
+    id: number;
+    payer: string;
+    name: string;
+    version: number;
+    page_count: number;
+    pages: { index: number; width: number; height: number }[];
+  };
+  patient: PatientListItem;
+  fields: FillField[];
+}
+
+export interface FilledPdf {
+  blob: Blob;
+  filename: string;
+  pageCount: number;
+  /** Fields whose text didn't fit and is printed in full on a continuation sheet at the end. */
+  continuedFields: number;
+}

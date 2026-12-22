@@ -16,6 +16,7 @@ dependencies = [
     "pypdf[crypto]>=5",
     "pypdfium2>=5.16.0",
     "python-multipart>=0.0.37",
+    "reportlab>=5.2.0",
     "sqlalchemy>=2.0.36",
     "uvicorn[standard]>=0.32",
 ]

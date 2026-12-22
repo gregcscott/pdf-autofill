@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.routers import canonical, clinics, patients, templates
+from app.routers import canonical, clinics, fills, patients, templates
 
 # Uvicorn only sets up its own loggers. Show the app's progress messages (e.g. each LLM page request) and the
 # Anthropic SDK's retry notices in the container log.
@@ -33,4 +33,5 @@ api.include_router(clinics.router)
 api.include_router(patients.router)
 api.include_router(canonical.router)
 api.include_router(templates.router)
+api.include_router(fills.router)
 app.include_router(api)

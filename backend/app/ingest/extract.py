@@ -142,7 +142,7 @@ def _text(value: Any) -> str | None:
     return text or None
 
 
-def _full_name(obj: DictionaryObject) -> str:
+def full_field_name(obj: DictionaryObject) -> str:
     parts: list[str] = []
     seen = 0
     while obj is not None and seen < 50:
@@ -154,7 +154,7 @@ def _full_name(obj: DictionaryObject) -> str:
     return ".".join(reversed(parts))
 
 
-def _field_type(ft: str, ff: int) -> str | None:
+def field_type_of(ft: str, ff: int) -> str | None:
     if ft == "/Tx":
         return "text"
     if ft == "/Btn":
@@ -179,7 +179,7 @@ def _flags(field_type: str, ff: int) -> list[str]:
     return [name for bit, name in table.items() if ff & bit]
 
 
-def _options(field_obj: DictionaryObject) -> list[dict[str, str]]:
+def field_options(field_obj: DictionaryObject) -> list[dict[str, str]]:
     opts = inherited(field_obj, "/Opt")
     if opts is None:
         return []
@@ -193,7 +193,7 @@ def _options(field_obj: DictionaryObject) -> list[dict[str, str]]:
     return result
 
 
-def _export_value(widget: DictionaryObject) -> str | None:
+def widget_on_state(widget: DictionaryObject) -> str | None:
     ap = widget.get("/AP")
     normal = ap.get_object().get("/N") if ap is not None else None
     normal = normal.get_object() if normal is not None else None
@@ -215,6 +215,42 @@ def _format_action(field_obj: DictionaryObject, widget: DictionaryObject) -> str
             if js:
                 return js
     return None
+
+
+@dataclass
+class WidgetInfo:
+    widget: DictionaryObject
+    field: DictionaryObject  # the terminal field the widget belongs to (often the widget itself)
+    field_type: str
+    ff: int  # field flags, inherited
+    rect: list[float]  # PDF coordinates, normalized so x0 < x1 and y0 < y1
+
+
+def read_widget(annot: Any) -> WidgetInfo | None:
+    """The fillable field behind a visible widget annotation, or None for anything else: other annotations, hidden
+    or zero-size widgets, push buttons. Extraction reads these widgets, and filling draws them."""
+    if not isinstance(annot, DictionaryObject) or annot.get("/Subtype") != "/Widget":
+        return None
+    if int(annot.get("/F", 0)) & _HIDDEN_ANNOT or "/Rect" not in annot:
+        return None
+    r = [float(v) for v in annot["/Rect"]]
+    rect = [min(r[0], r[2]), min(r[1], r[3]), max(r[0], r[2]), max(r[1], r[3])]
+    if rect[2] - rect[0] < 1 or rect[3] - rect[1] < 1:
+        return None
+
+    if "/T" in annot:
+        field_obj = annot
+    elif annot.get("/Parent") is not None:
+        field_obj = annot["/Parent"].get_object()
+    else:
+        return None
+
+    ft = inherited(field_obj, "/FT")
+    ff = int(inherited(field_obj, "/Ff") or 0)
+    field_type = field_type_of(str(ft), ff) if ft is not None else None
+    if field_type is None:
+        return None
+    return WidgetInfo(widget=annot, field=field_obj, field_type=field_type, ff=ff, rect=rect)
 
 
 def _ref_key(obj: DictionaryObject) -> tuple[int, int] | int:
@@ -241,34 +277,17 @@ def extract_form(data: bytes) -> ExtractedForm:
         pages.append(geometry)
 
         for annot_ref in page.get("/Annots") or []:
-            widget = annot_ref.get_object()
-            if not isinstance(widget, DictionaryObject) or widget.get("/Subtype") != "/Widget":
+            info = read_widget(annot_ref.get_object())
+            if info is None:
                 continue
-            if int(widget.get("/F", 0)) & _HIDDEN_ANNOT or "/Rect" not in widget:
-                continue
-            r = [float(v) for v in widget["/Rect"]]
-            rect = [min(r[0], r[2]), min(r[1], r[3]), max(r[0], r[2]), max(r[1], r[3])]
-            if rect[2] - rect[0] < 1 or rect[3] - rect[1] < 1:
-                continue
-
-            if "/T" in widget:
-                field_obj = widget
-            elif widget.get("/Parent") is not None:
-                field_obj = widget["/Parent"].get_object()
-            else:
-                continue
-
-            ft = inherited(field_obj, "/FT")
-            ff = int(inherited(field_obj, "/Ff") or 0)
-            field_type = _field_type(str(ft), ff) if ft is not None else None
-            if field_type is None:
-                continue
+            widget, field_obj, field_type, ff = info.widget, info.field, info.field_type, info.ff
+            rect = info.rect
 
             key = _ref_key(field_obj)
             entry = Widget(
                 page=page_index,
                 rect=[round(v, 2) for v in rect],
-                export_value=_export_value(widget) if field_type in ("checkbox", "radio") else None,
+                export_value=widget_on_state(widget) if field_type in ("checkbox", "radio") else None,
             )
             if key in fields:
                 fields[key].widgets.append(entry)
@@ -278,10 +297,10 @@ def extract_form(data: bytes) -> ExtractedForm:
 
             max_len = inherited(field_obj, "/MaxLen")
             fields[key] = ExtractedField(
-                pdf_field_name=_full_name(field_obj),
+                pdf_field_name=full_field_name(field_obj),
                 field_type=field_type,
                 widgets=[entry],
-                options=_options(field_obj) if field_type in ("dropdown", "listbox") else [],
+                options=field_options(field_obj) if field_type in ("dropdown", "listbox") else [],
                 max_len=int(max_len) if max_len is not None else None,
                 flags=_flags(field_type, ff),
                 format_action=_format_action(field_obj, widget),

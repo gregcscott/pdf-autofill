@@ -4,11 +4,14 @@ import type {
   CanonicalField,
   CanonicalFieldCreate,
   Clinic,
+  FilledPdf,
+  FillPreview,
   PatientDetail,
   PatientListItem,
   TemplateDetail,
   TemplateField,
   TemplateFieldUpdate,
+  TemplateStatus,
   TemplateSummary,
 } from "./types";
 
@@ -20,7 +23,7 @@ export interface Api {
   listCanonicalFields(): Promise<CanonicalField[]>;
   createCanonicalField(body: CanonicalFieldCreate): Promise<CanonicalField>;
 
-  listTemplates(): Promise<TemplateSummary[]>;
+  listTemplates(status?: TemplateStatus): Promise<TemplateSummary[]>;
   /** Uploads and ingests a PDF. Synchronous: takes up to a minute or two. */
   uploadTemplate(file: File, payer: string, name: string): Promise<TemplateDetail>;
   getTemplate(id: number): Promise<TemplateDetail>;
@@ -30,6 +33,11 @@ export interface Api {
   deleteTemplate(id: number): Promise<void>;
   saveAnswerKey(id: number): Promise<AnswerKeySaved>;
   pageImageUrl(templateId: number, page: number, width: number): string;
+
+  /** Every field of a ready template with the value it starts with for this patient. Saves nothing. */
+  previewFill(templateId: number, patientId: number): Promise<FillPreview>;
+  /** Fill with the final values (field id -> value) and get the flattened PDF. Saves nothing. */
+  fillPdf(templateId: number, values: Record<number, string>): Promise<FilledPdf>;
 }
 
 export class ApiError extends Error {
@@ -44,29 +52,38 @@ export class ApiError extends Error {
   }
 }
 
+async function errorFrom(response: Response): Promise<ApiError> {
+  let message = `${response.status} ${response.statusText}`;
+  let detail: Record<string, unknown> = {};
+  try {
+    const body = (await response.json()) as { detail?: unknown };
+    if (typeof body.detail === "string") {
+      message = body.detail;
+    } else if (Array.isArray(body.detail)) {
+      // FastAPI validation errors
+      message = body.detail.map((d: { msg?: string }) => d.msg).join("; ");
+    } else if (body.detail && typeof body.detail === "object") {
+      detail = body.detail as Record<string, unknown>;
+      if (typeof detail.message === "string") message = detail.message;
+    }
+  } catch {
+    // not JSON; keep the status text
+  }
+  return new ApiError(response.status, message, detail);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, init);
-  if (!response.ok) {
-    let message = `${response.status} ${response.statusText}`;
-    let detail: Record<string, unknown> = {};
-    try {
-      const body = (await response.json()) as { detail?: unknown };
-      if (typeof body.detail === "string") {
-        message = body.detail;
-      } else if (Array.isArray(body.detail)) {
-        // FastAPI validation errors
-        message = body.detail.map((d: { msg?: string }) => d.msg).join("; ");
-      } else if (body.detail && typeof body.detail === "object") {
-        detail = body.detail as Record<string, unknown>;
-        if (typeof detail.message === "string") message = detail.message;
-      }
-    } catch {
-      // not JSON; keep the status text
-    }
-    throw new ApiError(response.status, message, detail);
-  }
+  if (!response.ok) throw await errorFrom(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** The filename from a Content-Disposition header, preferring the UTF-8 form. */
+function filenameFrom(disposition: string | null, fallback: string): string {
+  const utf8 = disposition?.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8) return decodeURIComponent(utf8[1]);
+  return disposition?.match(/filename="([^"]+)"/i)?.[1] ?? fallback;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -82,7 +99,7 @@ const httpApi: Api = {
   listCanonicalFields: () => request("/canonical-fields"),
   createCanonicalField: (body) => request("/canonical-fields", json("POST", body)),
 
-  listTemplates: () => request("/templates"),
+  listTemplates: (status) => request(status ? `/templates?status=${status}` : "/templates"),
   uploadTemplate: (file, payer, name) => {
     const form = new FormData();
     form.append("file", file);
@@ -98,6 +115,19 @@ const httpApi: Api = {
   deleteTemplate: (id) => request(`/templates/${id}`, { method: "DELETE" }),
   saveAnswerKey: (id) => request(`/templates/${id}/answer-key`, { method: "POST" }),
   pageImageUrl: (templateId, page, width) => `/api/templates/${templateId}/pages/${page}.png?width=${width}`,
+
+  previewFill: (templateId, patientId) =>
+    request("/fills/preview", json("POST", { template_id: templateId, patient_id: patientId })),
+  fillPdf: async (templateId, values) => {
+    const response = await fetch("/api/fills/pdf", json("POST", { template_id: templateId, values }));
+    if (!response.ok) throw await errorFrom(response);
+    return {
+      blob: await response.blob(),
+      filename: filenameFrom(response.headers.get("Content-Disposition"), "filled-form.pdf"),
+      pageCount: Number(response.headers.get("X-Page-Count") ?? 0),
+      continuedFields: Number(response.headers.get("X-Continued-Fields") ?? 0),
+    };
+  },
 };
 
 /** Set VITE_API_STUBS=1 (npm run dev:stubs) to build screens before their API exists. */

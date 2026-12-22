@@ -941,3 +941,158 @@ a:focus-visible {
     max-height: none;
   }
 }
+
+/* ---------------------------------------------------------------- fill screen */
+.fill-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 14px 16px 10px;
+}
+
+.fill-picker .field {
+  margin: 0;
+}
+
+.fill-picker select {
+  width: 100%;
+}
+
+.fill-privacy {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+
+.fill-hint {
+  align-self: center;
+}
+
+.is-edited {
+  --state: #2459d1;
+  --state-fill: rgba(36, 89, 209, 0.1);
+}
+
+.is-blank {
+  --state: #b26a00;
+  --state-fill: rgba(240, 170, 0, 0.22);
+}
+
+.text-edited {
+  color: #2459d1;
+  font-weight: 600;
+}
+
+.fill-page {
+  container-type: inline-size;
+}
+
+.fill-overlay {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-align: left;
+  color: #0b1f4d;
+  line-height: 1.1;
+  font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+}
+
+.fill-overlay.is-linked,
+.fill-overlay.is-edited,
+.fill-overlay.is-unlinked {
+  background: transparent;
+}
+
+.fill-overlay.is-unlinked {
+  border-color: rgba(123, 132, 148, 0.45);
+}
+
+.fill-overlay.box {
+  justify-content: center;
+  font-weight: 700;
+}
+
+.overlay-value {
+  padding: 0 0.15em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.overlay-value.multiline {
+  align-self: flex-start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fill-row {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.fill-row.selected {
+  background: var(--accent-soft);
+}
+
+.fill-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+  min-width: 0;
+}
+
+.fill-row-label {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill-row-link {
+  margin-left: auto;
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill-row input[type="text"],
+.fill-row textarea,
+.fill-row select {
+  width: 100%;
+}
+
+.fill-row-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 800px) {
+  .fill-picker {
+    grid-template-columns: 1fr;
+  }
+}

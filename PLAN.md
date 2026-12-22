@@ -1,7 +1,5 @@
 # PDF Autofill for Prior Authorization: Plan (v0.4)
 
-> All 17 original questions are answered. The answers are folded into the text below and listed in the decisions log (§10).
-
 ---
 
 ## 1. What we're building
@@ -129,8 +127,16 @@ purpose: missing fields, long names, accented characters. Same seed, same patien
 - **Fonts:** embed one that covers accented characters.
 - **Signatures:** always left blank.
 
-**Libraries:** `pypdf` (BSD) and `pikepdf` (MPL) for reading, filling and flattening; `pypdfium2` (BSD/Apache) for
-page images. Not PyMuPDF: it's AGPL, which would require a paid license or publishing our source for a hosted service.
+**How it's built (M2):** each widget's own appearance is drawn into the page (ticked boxes use the form's own
+check marks), values are drawn on top in Liberation Sans (SIL OFL, Arial metrics, covers accented and Vietnamese
+names), then every widget and the AcroForm are removed. Text shrinks to 6pt, then is cut off with "(full text on
+page N)" and printed in full on a continuation sheet headed with the patient's name, date of birth and member ID
+from the form's own values. Comb fields drop characters past their last box, and the preview warns. Fill only
+works on templates marked ready.
+
+**Libraries:** `pypdf` (BSD) for reading, filling and flattening, `reportlab` (BSD) for drawing text with an embedded
+font, `pypdfium2` (BSD/Apache) for page images. Not PyMuPDF: it's AGPL, which would require a paid license or
+publishing our source for a hosted service.
 
 ---
 
@@ -210,7 +216,7 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 |---|---|---|---|---|
 | M0 ✅ | Foundations | App shell, navigation, clinic picker, patient list | Repo, docker compose, migrations, sample forms, seed script | The app runs locally showing 2 clinics × 25 patients, and sample forms are sorted by kind |
 | M1 🔨 | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
-| M2 | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
+| M2 🔨 | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
 | M3 | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
 | M4 | Mapping expressions | Edit and preview mappings | Expressions (§3.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
 | M5 | Validation | Warnings in the preview, rule editing in review | Rules from the PDF, the LLM and canonical fields | Bad or missing values are flagged. Missing required fields warn and need confirmation |
@@ -260,3 +266,8 @@ internal testing, so the PDFs are git-ignored and not redistributed.
 | 2026-12-21 | Canonical schema v1: 92 fields, from the sample forms. New "provider" category for servicing provider and PCP |
 | 2026-12-21 | Answer keys are made by reviewing sample forms in the app. A live eval also records the responses tests replay |
 | 2026-12-21 | A template can be marked ready only when every proposed canonical field is approved or rejected |
+| 2026-12-22 | M2 built. Done once a user at each clinic fills a reviewed sample form and checks the PDF by hand |
+| 2026-12-22 | Filled PDFs are drawn with reportlab in Liberation Sans and merged with pypdf. pikepdf isn't needed |
+| 2026-12-22 | Text that doesn't fit at 6pt is cut off with a marker and printed in full (not just the rest) on the continuation sheet |
+| 2026-12-22 | The preview shows the record's value next to boxes as a hint. Ticking stays with the user until M4 |
+| 2026-12-22 | Typing in a text field also fills other text fields linked to the same canonical field that still match it |

@@ -12,6 +12,7 @@ import type {
   TemplateField,
   TemplateFieldUpdate,
 } from "../api/types";
+import { usePageImageWidth } from "../usePageImageWidth";
 import { ErrorBox } from "./PatientsPage";
 import { StatusBadge, formatDate } from "./TemplatesPage";
 
@@ -286,6 +287,11 @@ function ReviewHeader({
         )}
       </div>
       <div className="review-actions">
+        {t.status === "ready" && (
+          <Link className="button primary" to={`/fill?template=${t.id}`}>
+            Fill this form
+          </Link>
+        )}
         <a className="button" href={`/api/templates/${t.id}/pdf`} target="_blank" rel="noreferrer">
           Open PDF
         </a>
@@ -368,21 +374,7 @@ function PageViewer({
   onSelect: (id: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const [imageWidth, setImageWidth] = useState(1000);
-
-  // Ask for images about as wide as they're shown, in steps so resizing doesn't refetch constantly.
-  useEffect(() => {
-    const el = container.current;
-    if (!el) return;
-    const measure = () => {
-      const wanted = el.clientWidth * (window.devicePixelRatio || 1);
-      setImageWidth(Math.min(2400, Math.max(600, Math.ceil(wanted / 400) * 400)));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const imageWidth = usePageImageWidth(container);
 
   // Bring the selected field into view when it's chosen from the list.
   useEffect(() => {

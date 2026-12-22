@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     llm_page_concurrency: int = 4
     llm_timeout_seconds: float = 300.0
 
+    # Filled PDFs use Liberation Sans (SIL Open Font License), which covers accented and Vietnamese names. The
+    # Docker image installs it from the Debian package fonts-liberation.
+    fill_font_dir: str = "/usr/share/fonts/truetype/liberation"
+
     # Where samples/ is mounted (docker compose: /samples). Lets a reviewed sample form be saved as an
     # answer key. Unset on deployed environments.
     samples_dir: str | None = None
