@@ -138,7 +138,7 @@ page images. Not PyMuPDF: it's AGPL, which would require a paid license or publi
 - **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
 - **No login on AWS (M3).** The URL is open to anyone who has it, and won't be shared widely. Anyone with it can edit templates and trigger paid LLM calls, so set a monthly spend limit on the Anthropic account.
 - **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field). Measuring a form against its key needs real LLM calls, so it's a separate command run by hand when prompts or models change, not part of `make test`.
-- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send first.
+- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send first. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
 - **Electronic prior auth is growing.** FHIR-based names keep that route open.
 
 ---
@@ -247,5 +247,5 @@ internal testing, so the PDFs are git-ignored and not redistributed.
 | 2026-12-21 | Anthropic API for now. Bedrock comes with real-data readiness (M8) |
 | 2026-12-21 | Python/FastAPI, React, Terraform |
 | 2026-12-21 | Seed data from Faker plus curated code lists |
-| 2026-12-21 | Automated tests never call the Anthropic API. Paid calls only come from an explicit, manually run command |
+| 2026-12-21 | Automated tests never call the Anthropic API. Paid calls only come from an explicit command, and only the user runs it |
 | 2026-12-21 | M0 done. Canonical schema v0 (51 fields) is seeded now, since the clinic links need it. M1 extends it |
