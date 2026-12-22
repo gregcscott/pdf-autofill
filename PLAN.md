@@ -2,7 +2,7 @@
 
 ---
 
-## 1. What we're building
+## 1. Overview
 
 A user uploads blank payer PDF forms to build a shared template library. Later they pick a patient and a
 template, and the system fills the form from that patient's data and produces a PDF to download.
@@ -140,13 +140,12 @@ publishing our source for a hosted service.
 
 ---
 
-## 6. Risks and rules
+## 6. Rules
 
 - **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
 - **One shared password on AWS (M3), no real login.** The URL is public (it shows up in Certificate Transparency logs), so the whole app sits behind a single shared password (HTTP basic auth). Everyone who has the password can edit templates and trigger paid LLM calls, so share it narrowly and set a monthly spend limit on the Anthropic account.
 - **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field), stored in `samples/answer-keys/`. A key is made in the app: upload the sample form, correct every link in review, mark it ready, then "Save as answer key". Measuring a form against its key needs real LLM calls, so it's a separate command (`make eval`) run by hand when prompts or models change, not part of `make test`. It reports accuracy, link recall and link precision per form, and writes a report to `samples/eval-results/`.
 - **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send and asks first. A live `make eval` also saves the responses to `backend/tests/fixtures/labeling/` for the tests to replay; `make eval-replay` scores them again for free. `make up-fake` runs the app with a labeler that reads tooltips and makes no calls. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
-- **Electronic prior auth is growing.** FHIR-based names keep that route open.
 
 ---
 

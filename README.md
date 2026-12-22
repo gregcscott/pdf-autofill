@@ -81,17 +81,6 @@ samples/answer-keys/   hand-checked field → canonical links per sample form
 samples/eval-results/  eval reports
 ```
 
-## Working UI-first
-
-Each feature starts with its screen. Add the new API calls to `frontend/src/api/client.ts` with a stub in
-`stubs.ts`, then build the screen against the stubs:
-
-```sh
-cd frontend && npm install && npm run dev:stubs   # http://localhost:5173 with stub data, no backend needed
-```
-
-Then build the real endpoint and switch back to `make up-fake`.
-
 ## Test data
 
 - **Riverside Family Medicine**: flat records with abbreviated names (`pt_first_nm`, `ins_member_no`).
