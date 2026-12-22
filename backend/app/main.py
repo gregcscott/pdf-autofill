@@ -3,7 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.routers import clinics, patients
+from app.routers import canonical, clinics, patients, templates
 
 app = FastAPI(title="PDF Autofill", version="0.1.0")
 
@@ -18,4 +18,6 @@ def health(session: Session = Depends(get_session)) -> dict[str, str]:
 
 api.include_router(clinics.router)
 api.include_router(patients.router)
+api.include_router(canonical.router)
+api.include_router(templates.router)
 app.include_router(api)

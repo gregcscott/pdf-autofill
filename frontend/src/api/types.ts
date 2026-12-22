@@ -29,12 +29,108 @@ export interface PatientDetail extends PatientListItem {
   canonical: Record<string, unknown>;
 }
 
-export type CanonicalCategory = "patient" | "coverage" | "prescriber" | "diagnosis" | "request";
+export type CanonicalCategory = "patient" | "coverage" | "prescriber" | "provider" | "diagnosis" | "request";
 
 export interface CanonicalField {
   key: string;
   label: string;
   description: string;
-  value_type: string;
+  value_type: ValueType;
   category: CanonicalCategory;
+  /** "seed", or "review" when a reviewer approved it from an LLM proposal. */
+  source: "seed" | "review";
+}
+
+export interface CanonicalFieldCreate {
+  key: string;
+  label: string;
+  description: string;
+  value_type: ValueType;
+  category: CanonicalCategory;
+  /** The template field that proposed it; it gets linked to the new field. */
+  template_field_id?: number;
+}
+
+export type ValueType = "string" | "date" | "phone" | "email" | "code" | "text";
+
+// ----------------------------------------------------------------------------- templates
+
+export type TemplateStatus = "processing" | "needs_review" | "ready" | "failed";
+
+export type FieldType = "text" | "checkbox" | "radio" | "dropdown" | "listbox" | "signature";
+
+/** [x0, y0, x1, y1] in points on the displayed page, origin top left. */
+export type Rect = [number, number, number, number];
+
+export interface ProposedCanonicalField {
+  key: string;
+  label: string;
+  description: string;
+  value_type: ValueType;
+  category: CanonicalCategory;
+}
+
+export interface TemplateField {
+  id: number;
+  /** Reading order from 1. The same number tagged the field on the page image the LLM labeled. */
+  number: number;
+  pdf_field_name: string;
+  field_type: FieldType;
+  page: number;
+  rect: Rect;
+  widgets: { page: number; rect: Rect; export_value: string | null }[];
+  options: { value: string; label: string }[];
+  export_values: string[];
+  max_len: number | null;
+  flags: string[];
+  format_action: string | null;
+  tooltip: string | null;
+  nearby_text: string | null;
+  label: string;
+  description: string;
+  section: string;
+  canonical_key: string | null;
+  proposed_canonical_field: ProposedCanonicalField | null;
+  option_labels: Record<string, string>;
+  confidence: number | null;
+  reviewed: boolean;
+}
+
+export type TemplateFieldUpdate = Partial<
+  Pick<TemplateField, "label" | "description" | "section" | "canonical_key" | "option_labels" | "reviewed">
+> & {
+  /** Send null to reject a proposal. */
+  proposed_canonical_field?: null;
+};
+
+export interface TemplateSummary {
+  id: number;
+  payer: string;
+  name: string;
+  version: number;
+  filename: string;
+  status: TemplateStatus;
+  pdf_kind: string;
+  page_count: number;
+  error: string | null;
+  field_count: number;
+  linked_count: number;
+  proposal_count: number;
+  reviewed_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TemplateDetail extends TemplateSummary {
+  pages: { index: number; width: number; height: number }[];
+  fields: TemplateField[];
+  ingest_meta: Record<string, unknown>;
+  /** Set when the PDF is one of the sample forms; such templates can be saved as answer keys. */
+  sample_form_id: string | null;
+}
+
+export interface AnswerKeySaved {
+  form_id: string;
+  path: string;
+  fields: number;
 }

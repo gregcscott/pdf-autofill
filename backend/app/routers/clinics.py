@@ -3,8 +3,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import CanonicalField, Clinic, Patient
-from app.schemas import CanonicalFieldOut, ClinicOut
+from app.models import Clinic, Patient
+from app.schemas import ClinicOut
 
 router = APIRouter(tags=["clinics"])
 
@@ -21,7 +21,3 @@ def list_clinics(session: Session = Depends(get_session)) -> list[ClinicOut]:
     ).all()
     return [ClinicOut(id=c.id, slug=c.slug, name=c.name, patient_count=n) for c, n in rows]
 
-
-@router.get("/canonical-fields", response_model=list[CanonicalFieldOut])
-def list_canonical_fields(session: Session = Depends(get_session)) -> list[CanonicalField]:
-    return list(session.scalars(select(CanonicalField).order_by(CanonicalField.position, CanonicalField.key)))

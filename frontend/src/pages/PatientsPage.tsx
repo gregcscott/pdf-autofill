@@ -10,6 +10,7 @@ const CATEGORIES: { key: CanonicalCategory; title: string }[] = [
   { key: "patient", title: "Patient" },
   { key: "coverage", title: "Insurance" },
   { key: "prescriber", title: "Prescriber" },
+  { key: "provider", title: "Other providers" },
   { key: "diagnosis", title: "Diagnosis" },
 ];
 

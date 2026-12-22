@@ -5,7 +5,7 @@ import re
 import pytest
 
 from app.mapping import canonical_values, parse_path
-from app.seed.canonical import CANONICAL_FIELDS
+from app.seed.canonical import CANONICAL_FIELDS, CATEGORIES, VALUE_TYPES
 from app.seed.clinics import CLINICS
 from app.seed.people import EDGE_CASE_NAMES, is_valid_npi, make_people, npi_check_digit
 from app.seed.run import build_records
@@ -31,8 +31,8 @@ def test_canonical_keys_are_unique_and_well_formed():
     assert len(keys) == len(set(keys))
     for f in CANONICAL_FIELDS:
         assert re.fullmatch(r"[a-z0-9_]+(\.[a-z0-9_]+)+", f.key), f.key
-        assert f.category in {"patient", "coverage", "prescriber", "diagnosis", "request"}
-        assert f.value_type in {"string", "date", "phone", "email", "code", "text"}
+        assert f.category in CATEGORIES
+        assert f.value_type in VALUE_TYPES
 
 
 def test_npi_check_digit_matches_known_example():

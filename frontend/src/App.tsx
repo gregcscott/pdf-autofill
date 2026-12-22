@@ -3,7 +3,9 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
 import { usingStubs } from "./api/client";
 import { ClinicPicker, ClinicProvider } from "./clinic";
 import { PatientsPage } from "./pages/PatientsPage";
-import { FillPage, TemplatesPage } from "./pages/Placeholders";
+import { FillPage } from "./pages/Placeholders";
+import { TemplateReviewPage } from "./pages/TemplateReviewPage";
+import { TemplatesPage } from "./pages/TemplatesPage";
 
 const NAV = [
   { to: "/fill", label: "Fill a form" },
@@ -36,6 +38,7 @@ export function App() {
               <Route path="/" element={<Navigate to="/patients" replace />} />
               <Route path="/fill" element={<FillPage />} />
               <Route path="/templates" element={<TemplatesPage />} />
+              <Route path="/templates/:id" element={<TemplateReviewPage />} />
               <Route path="/patients" element={<PatientsPage />} />
               <Route path="*" element={<Navigate to="/patients" replace />} />
             </Routes>

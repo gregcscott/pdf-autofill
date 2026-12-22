@@ -33,7 +33,7 @@ class PdfInspection:
     text_chars: int = 0
 
 
-def _inherited(obj: DictionaryObject, key: str):
+def inherited(obj: DictionaryObject, key: str):
     """Field attributes such as /FT can be set on a parent field rather than the widget itself."""
     seen = 0
     while obj is not None and seen < 50:
@@ -62,7 +62,7 @@ def inspect_pdf(data: bytes) -> PdfInspection:
         for annot in page.get("/Annots") or []:
             annot = annot.get_object()
             if annot.get("/Subtype") == "/Widget":
-                types[str(_inherited(annot, "/FT") or "unknown").lstrip("/")] += 1
+                types[str(inherited(annot, "/FT") or "unknown").lstrip("/")] += 1
     widgets = sum(types.values())
 
     text_chars = sum(len((page.extract_text() or "").strip()) for page in reader.pages)

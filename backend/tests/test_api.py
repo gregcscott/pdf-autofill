@@ -1,4 +1,4 @@
-from app.seed.canonical import CANONICAL_FIELDS
+from app.seed.canonical import CANONICAL_FIELDS, CATEGORIES
 from app.seed.run import DEFAULT_PATIENTS_PER_CLINIC
 
 
@@ -42,12 +42,15 @@ def test_unknown_patient_is_404(client):
     assert client.get("/api/patients/999999").status_code == 404
 
 
+def _seeded(client):
+    return [f for f in client.get("/api/canonical-fields").json() if f["source"] == "seed"]
+
+
 def test_canonical_fields(client):
-    fields = client.get("/api/canonical-fields").json()
+    fields = _seeded(client)
     assert len(fields) == len(CANONICAL_FIELDS)
-    assert {f["category"] for f in fields} == {"patient", "coverage", "prescriber", "diagnosis", "request"}
+    assert {f["category"] for f in fields} == set(CATEGORIES)
 
 
 def test_canonical_fields_keep_schema_order(client):
-    keys = [f["key"] for f in client.get("/api/canonical-fields").json()]
-    assert keys == [f.key for f in CANONICAL_FIELDS]
+    assert [f["key"] for f in _seeded(client)] == [f.key for f in CANONICAL_FIELDS]

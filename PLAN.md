@@ -1,4 +1,4 @@
-# PDF Autofill for Prior Authorization: Plan (v0.3)
+# PDF Autofill for Prior Authorization: Plan (v0.4)
 
 > All 17 original questions are answered. The answers are folded into the text below and listed in the decisions log (§10).
 
@@ -57,7 +57,8 @@ when nothing in the canonical schema fits, a `proposed_canonical_field`.
 
 **C. Human review.** The review screen shows the page with field overlays and the LLM's labels. The reviewer
 corrects labels, changes canonical links, and approves or rejects proposed canonical fields. Status goes
-`needs_review → ready`, or `failed` if ingestion errors out (the PDF is kept, so it can be retried).
+`processing → needs_review → ready`, or `failed` if ingestion errors out (the PDF and the fields read in step A
+are kept, so it can be retried). A template can only be marked ready once every proposal has a decision.
 
 ### 2.3 Template library
 - One **global** library shared by all clinics.
@@ -137,8 +138,8 @@ page images. Not PyMuPDF: it's AGPL, which would require a paid license or publi
 
 - **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
 - **No login on AWS (M3).** The URL is open to anyone who has it, and won't be shared widely. Anyone with it can edit templates and trigger paid LLM calls, so set a monthly spend limit on the Anthropic account.
-- **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field). Measuring a form against its key needs real LLM calls, so it's a separate command run by hand when prompts or models change, not part of `make test`.
-- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send first. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
+- **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field), stored in `samples/answer-keys/`. A key is made in the app: upload the sample form, correct every link in review, mark it ready, then "Save as answer key". Measuring a form against its key needs real LLM calls, so it's a separate command (`make eval`) run by hand when prompts or models change, not part of `make test`. It reports accuracy, link recall and link precision per form, and writes a report to `samples/eval-results/`.
+- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send and asks first. A live `make eval` also saves the responses to `backend/tests/fixtures/labeling/` for the tests to replay; `make eval-replay` scores them again for free. `make up-fake` runs the app with a labeler that reads tooltips and makes no calls. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
 - **Electronic prior auth is growing.** FHIR-based names keep that route open.
 
 ---
@@ -156,9 +157,9 @@ page images. Not PyMuPDF: it's AGPL, which would require a paid license or publi
 ```
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy, Alembic, Pydantic
-- **Frontend:** React, Vite, TypeScript, PDF.js
-- **LLM:** Anthropic Python SDK, `claude-opus-5-5`, structured outputs. Bedrock comes in M8
-- **Local:** docker compose with Postgres, api and web. MinIO (S3-compatible storage for uploaded PDFs) joins in M1, when there's something to store
+- **Frontend:** React, Vite, TypeScript. Page images for review are rendered by the API (pypdfium2), with field overlays drawn in the browser
+- **LLM:** Anthropic Python SDK, `claude-opus-5-5` at effort `high`, structured outputs (the canonical key is an enum of real keys), server-side refusal fallback. Bedrock comes in M8
+- **Local:** docker compose with Postgres, SeaweedFS (S3-compatible storage for uploaded PDFs), api and web
 - **AWS (M3), in Terraform:** ECS Fargate behind an ALB with TLS, RDS Postgres, S3, Secrets Manager (Anthropic key), CloudWatch
 - **Expected scale:** under 10 clinics, 200 templates and 1,000 fills a day
 
@@ -173,6 +174,9 @@ page images. Not PyMuPDF: it's AGPL, which would require a paid license or publi
 | `GET /templates`, `GET /templates/{id}` | List templates, load one for review | M1 |
 | `PATCH /templates/{id}/fields/{field_id}` | Correct a label or canonical link | M1 |
 | `POST /templates/{id}/approve` | Mark a template `ready` | M1 |
+| `DELETE /templates/{id}` | Remove a template and its PDF | M1 |
+| `GET /templates/{id}/pages/{n}.png`, `GET /templates/{id}/pdf` | Page images for review, the original PDF | M1 |
+| `POST /templates/{id}/answer-key` | Save a ready sample-form template as its answer key (local only) | M1 |
 | `GET /canonical-fields`, `POST /canonical-fields` | List fields, approve a proposed one | M1 |
 | `POST /fills/preview` | Look up values for a template + patient. Saves nothing | M2 |
 | `POST /fills/pdf` | Take the final values, return the PDF. Saves nothing | M2 |
@@ -185,14 +189,15 @@ PDF before calling the LLM. Keep ingestion and fill as plain functions with no H
 clinics(id, slug, name)
 clinic_schemas(id, clinic_id, version, json_schema)
 patients(id, clinic_id, clinic_schema_id, data)
-canonical_fields(key, label, description, value_type, category, position)
+canonical_fields(key, label, description, value_type, category, position, source)   -- source: seed | review
 clinic_field_links(id, clinic_schema_id, canonical_key, source_path)
 
-templates(id, payer, name, version, sha256, pdf_kind, status, storage_key)                       -- M1
-template_fields(id, template_id, pdf_field_name, field_type, page, rect, options,                -- M1
-                export_values, max_len, flags, format_action, tooltip,
+templates(id, payer, name, version, filename, sha256, pdf_kind, status, storage_key,              -- M1
+          page_count, pages, error, ingest_meta)
+template_fields(id, template_id, position, pdf_field_name, field_type, page, rect, widgets,      -- M1
+                options, export_values, max_len, flags, format_action, tooltip, nearby_text,
                 label, description, section, canonical_key, proposed_canonical_field,
-                confidence, reviewed)
+                option_labels, confidence, reviewed)
 ```
 
 ---
@@ -204,7 +209,7 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 | # | Milestone | UI | Backend | Done when |
 |---|---|---|---|---|
 | M0 ✅ | Foundations | App shell, navigation, clinic picker, patient list | Repo, docker compose, migrations, sample forms, seed script | The app runs locally showing 2 clinics × 25 patients, and sample forms are sorted by kind |
-| M1 | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
+| M1 🔨 | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
 | M2 | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
 | M3 | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
 | M4 | Mapping expressions | Edit and preview mappings | Expressions (§3.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
@@ -249,3 +254,9 @@ internal testing, so the PDFs are git-ignored and not redistributed.
 | 2026-12-21 | Seed data from Faker plus curated code lists |
 | 2026-12-21 | Automated tests never call the Anthropic API. Paid calls only come from an explicit command, and only the user runs it |
 | 2026-12-21 | M0 done. Canonical schema v0 (51 fields) is seeded now, since the clinic links need it. M1 extends it |
+| 2026-12-21 | M1 built. Done once the answer keys are checked by hand and a live `make eval` gives accuracy numbers |
+| 2026-12-21 | SeaweedFS replaces MinIO for local S3 storage: MinIO no longer publishes Docker images |
+| 2026-12-21 | Review page images are rendered by the API (pypdfium2) instead of PDF.js in the browser |
+| 2026-12-21 | Canonical schema v1: 92 fields, from the sample forms. New "provider" category for servicing provider and PCP |
+| 2026-12-21 | Answer keys are made by reviewing sample forms in the app. A live eval also records the responses tests replay |
+| 2026-12-21 | A template can be marked ready only when every proposed canonical field is approved or rejected |

@@ -38,11 +38,12 @@ def build_records(clinic: ClinicDef, count: int) -> list[dict]:
 
 
 def upsert_canonical_fields(session: Session) -> int:
-    rows = [{**f._asdict(), "position": n} for n, f in enumerate(CANONICAL_FIELDS)]
+    """Insert or update the seeded fields. Fields added in review are left alone."""
+    rows = [{**f._asdict(), "position": n, "source": "seed"} for n, f in enumerate(CANONICAL_FIELDS)]
     stmt = insert(CanonicalField).values(rows)
     stmt = stmt.on_conflict_do_update(
         index_elements=[CanonicalField.key],
-        set_={c: stmt.excluded[c] for c in ("label", "description", "value_type", "category", "position")},
+        set_={c: stmt.excluded[c] for c in ("label", "description", "value_type", "category", "position", "source")},
     )
     session.execute(stmt)
     return len(rows)
