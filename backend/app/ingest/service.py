@@ -144,6 +144,8 @@ def run_ingestion(session: Session, labeler: Labeler, template: Template, data: 
     template.fields.extend(rows)
     session.commit()  # the structure is kept even if labeling fails
 
+    log.info("Template %s (%s: %s): read %d fields from %d pages", template.id, template.payer, template.name,
+             len(rows), len(form.pages))
     canonical = canonical_choices(session)
     try:
         results, meta = label_form(labeler, f"{template.payer}: {template.name}", data, form, canonical)
@@ -154,6 +156,7 @@ def run_ingestion(session: Session, labeler: Labeler, template: Template, data: 
     template.ingest_meta = meta
     template.status = TemplateStatus.NEEDS_REVIEW
     session.commit()
+    log.info("Template %s: ready for review", template.id)
 
 
 def label_form(
@@ -188,10 +191,35 @@ def label_form(
             )
         )
 
+    log.info(
+        "%s: labeling %d fields on %d pages with %s (%d at a time)",
+        form_title, len(form.fields), len(requests), _describe(labeler), settings.llm_page_concurrency,
+    )
+
+    def label_page(r: PageRequest) -> PageResult:
+        where = f"{form_title}: page {r.page_index + 1}/{len(form.pages)}"
+        log.info("%s: sending %d fields", where, len(r.fields))
+        page_started = time.monotonic()
+        try:
+            result = labeler.label_page(r, canonical)
+        except Exception as exc:
+            log.warning("%s: failed after %.1fs: %s", where, time.monotonic() - page_started, exc)
+            raise
+        u = result.usage
+        log.info(
+            "%s: done in %.1fs, %d labels, %d links, %d proposals; tokens in %s (cache read %s), out %s",
+            where, time.monotonic() - page_started, len(result.labels.fields),
+            sum(1 for f in result.labels.fields if f.canonical_field),
+            sum(1 for f in result.labels.fields if f.proposed_canonical_field),
+            f"{u.get('input_tokens', 0):,}", f"{u.get('cache_read_input_tokens', 0):,}",
+            f"{u.get('output_tokens', 0):,}",
+        )
+        return result
+
     results: dict[int, PageResult] = {}
     errors: list[str] = []
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_page_concurrency)) as pool:
-        futures = {r.page_index: pool.submit(labeler.label_page, r, canonical) for r in requests}
+        futures = {r.page_index: pool.submit(label_page, r) for r in requests}
         for page_index, future in futures.items():
             try:
                 results[page_index] = future.result()
@@ -201,6 +229,7 @@ def label_form(
                 log.exception("Labeling page %s failed", page_index + 1)
                 errors.append(f"Page {page_index + 1}: unexpected error ({type(exc).__name__}).")
     if errors:
+        log.warning("%s: labeling failed on %d of %d pages", form_title, len(errors), len(requests))
         raise LabelingError(" ".join(errors))
 
     usage: dict[str, int] = {}
@@ -215,7 +244,17 @@ def label_form(
         "seconds": round(time.monotonic() - started, 1),
         "usage": usage,
     }
+    log.info(
+        "%s: labeled %d pages in %.1fs; tokens in %s (cache read %s), out %s",
+        form_title, len(results), meta["seconds"], f"{usage.get('input_tokens', 0):,}",
+        f"{usage.get('cache_read_input_tokens', 0):,}", f"{usage.get('output_tokens', 0):,}",
+    )
     return results, meta
+
+
+def _describe(labeler: Labeler) -> str:
+    model, effort = getattr(labeler, "model", ""), getattr(labeler, "effort", "")
+    return " ".join(x for x in (labeler.name, model, f"effort {effort}" if effort else "") if x)
 
 
 def apply_labels(rows: list[TemplateField], results: dict[int, PageResult], canonical_keys: set[str]) -> None:
@@ -272,6 +311,7 @@ def _fail(session: Session, template: Template, message: str) -> None:
     template.status = TemplateStatus.FAILED
     template.error = message
     session.commit()
+    log.warning("Template %s: ingestion failed: %s", template.id, message)
 
 
 def _safe_filename(filename: str) -> str:
