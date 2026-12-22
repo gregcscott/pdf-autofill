@@ -53,6 +53,13 @@ details, tick the boxes (the record's value is shown next to them as a hint), ch
 preview, then **Download PDF**. The PDF is filled and flattened; text that doesn't fit, even shrunk, is printed in
 full on a continuation sheet at the end. Signatures stay blank. Nothing about a fill is saved.
 
+## Deploying to AWS
+
+Terraform in `infra/` runs the app as an ECS Express Mode service on Fargate, which provides HTTPS on an
+AWS-provided URL, with RDS Postgres and S3. One container serves both the API and the built UI (root
+`Dockerfile`). Testers log in with a shared password (`make aws-password`). See [infra/README.md](infra/README.md); in short: `make aws-init aws-bootstrap aws-apply
+aws-set-anthropic-key aws-seed`, then `make aws-deploy` after each change.
+
 ## Layout
 
 ```
@@ -66,6 +73,7 @@ backend/          FastAPI app (Python 3.12, uv)
   scripts/        fetch_sample_forms.py (used by `make forms`)
   tests/          pytest; DB tests use a separate autofill_test database; fixtures/labeling holds
                   recorded LLM responses
+infra/            Terraform for AWS, and the deploy, one-off task and key scripts
 frontend/         React + Vite + TypeScript
   src/api/        API client, types, and stubs for building screens before their API exists
 samples/forms/    sources.json (committed), manifest.json (generated), pdfs/ (git-ignored)

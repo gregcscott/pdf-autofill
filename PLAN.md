@@ -143,7 +143,7 @@ publishing our source for a hosted service.
 ## 6. Risks and rules
 
 - **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
-- **No login on AWS (M3).** The URL is open to anyone who has it, and won't be shared widely. Anyone with it can edit templates and trigger paid LLM calls, so set a monthly spend limit on the Anthropic account.
+- **One shared password on AWS (M3), no real login.** The URL is public (it shows up in Certificate Transparency logs), so the whole app sits behind a single shared password (HTTP basic auth). Everyone who has the password can edit templates and trigger paid LLM calls, so share it narrowly and set a monthly spend limit on the Anthropic account.
 - **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field), stored in `samples/answer-keys/`. A key is made in the app: upload the sample form, correct every link in review, mark it ready, then "Save as answer key". Measuring a form against its key needs real LLM calls, so it's a separate command (`make eval`) run by hand when prompts or models change, not part of `make test`. It reports accuracy, link recall and link precision per form, and writes a report to `samples/eval-results/`.
 - **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send and asks first. A live `make eval` also saves the responses to `backend/tests/fixtures/labeling/` for the tests to replay; `make eval-replay` scores them again for free. `make up-fake` runs the app with a labeler that reads tooltips and makes no calls. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
 - **Electronic prior auth is growing.** FHIR-based names keep that route open.
@@ -166,7 +166,12 @@ publishing our source for a hosted service.
 - **Frontend:** React, Vite, TypeScript. Page images for review are rendered by the API (pypdfium2), with field overlays drawn in the browser
 - **LLM:** Anthropic Python SDK, `claude-opus-5-5` at effort `high`, structured outputs (the canonical key is an enum of real keys), server-side refusal fallback. Bedrock comes in M8
 - **Local:** docker compose with Postgres, SeaweedFS (S3-compatible storage for uploaded PDFs), api and web
-- **AWS (M3), in Terraform:** ECS Fargate behind an ALB with TLS, RDS Postgres, S3, Secrets Manager (Anthropic key), CloudWatch
+- **AWS (M3), in Terraform:** ECS Express Mode on Fargate (it creates the ALB, TLS certificate and an AWS-provided
+  HTTPS URL, so no domain is needed), RDS Postgres, S3, Secrets Manager (Anthropic key, shared app password), CloudWatch. One container
+  serves the API and the built UI. One ARM64 task in public subnets with no NAT gateway; RDS in private subnets.
+  Express Mode has no ALB timeout setting, so a script raises the idle timeout on its ALB to 1200 s for
+  synchronous ingestion. The Anthropic key is set outside Terraform so it never lands in state. Deploys push
+  `:latest` plus the git commit to ECR and force a new ECS deployment
 - **Expected scale:** under 10 clinics, 200 templates and 1,000 fills a day
 
 ### API
@@ -217,7 +222,7 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 | M0 ✅ | Foundations | App shell, navigation, clinic picker, patient list | Repo, docker compose, migrations, sample forms, seed script | The app runs locally showing 2 clinics × 25 patients, and sample forms are sorted by kind |
 | M1 🔨 | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
 | M2 🔨 | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
-| M3 | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
+| M3 🔨 | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
 | M4 | Mapping expressions | Edit and preview mappings | Expressions (§3.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
 | M5 | Validation | Warnings in the preview, rule editing in review | Rules from the PDF, the LLM and canonical fields | Bad or missing values are flagged. Missing required fields warn and need confirmation |
 | M6 | Async processing | Progress, leave and come back | SQS queue and worker | Long ingestions survive a closed tab |
@@ -271,3 +276,9 @@ internal testing, so the PDFs are git-ignored and not redistributed.
 | 2026-12-22 | Text that doesn't fit at 6pt is cut off with a marker and printed in full (not just the rest) on the continuation sheet |
 | 2026-12-22 | The preview shows the record's value next to boxes as a hint. Ticking stays with the user until M4 |
 | 2026-12-22 | Typing in a text field also fills other text fields linked to the same canonical field that still match it |
+| 2026-12-22 | M3 built. Done once it's deployed to a real account and a tester fills a form at the URL |
+| 2026-12-22 | One container on AWS: FastAPI serves the built UI too, so there's no separate static hosting or CloudFront (whose 30 s default origin timeout would cut off ingestion) |
+| 2026-12-22 | No custom domain: ECS Express Mode provides the HTTPS URL. Its ALB's idle timeout is raised to 1200 s outside Express Mode. Region us-east-2 |
+| 2026-12-22 | Fargate task in public subnets with a public IP, no NAT gateway, to save about $35 a month. Its app port only accepts traffic from inside the VPC |
+| 2026-12-22 | Terraform state is local for now: one person deploys |
+| 2026-12-22 | A shared password (HTTP basic auth) on the AWS deployment, replacing "no login" from 2026-12-21: bots found the URL within minutes through Certificate Transparency logs. Real login still comes later |

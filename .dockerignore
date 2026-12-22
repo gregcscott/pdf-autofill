@@ -1,0 +1,13 @@
+# Build context for the production Dockerfile at the repo root.
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+**/node_modules
+frontend/dist
+**/.env
+**/.env.*
+.git
+infra
+samples
+backend/tests

@@ -17,3 +17,9 @@ frontend/dist/
 samples/forms/pdfs/
 
 .DS_Store
+
+# Terraform: state holds the database password
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/terraform.tfvars

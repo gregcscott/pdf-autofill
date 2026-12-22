@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+
+region = "us-east-2"
+
+# "fake" labels uploads from tooltips with no Anthropic API calls.
+llm_mode = "anthropic"
+
+# AWS monthly budget alerts. Leave "" for none.
+budget_email       = ""
+budget_monthly_usd = 150
