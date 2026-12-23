@@ -1,13 +1,13 @@
 # AWS deployment (M3)
 
-Terraform for PLAN.md §7. It runs one Fargate task (the API plus the built UI, from the root `Dockerfile`) as an
+Terraform for PLAN.md §6. It runs one Fargate task (the API plus the built UI, from the root `Dockerfile`) as an
 **ECS Express Mode** service. ECS creates the load balancer, the HTTPS certificate and an AWS-provided URL, so no
 domain is needed. Also: RDS Postgres, an S3 bucket for template PDFs, Secrets Manager for the database password,
 the shared app password and the Anthropic key, and CloudWatch logs.
 
 **Synthetic data only.** There is no real login yet, only one shared password (HTTP basic auth, any username;
 `make aws-password` shows it). Everyone who has it can upload templates, trigger paid labeling and fill forms, so
-share it narrowly and set a monthly spend limit on the Anthropic account (PLAN.md §6). The URL itself is public:
+share it narrowly and set a monthly spend limit on the Anthropic account (PLAN.md §9). The URL itself is public:
 its TLS certificate is published in Certificate Transparency logs, and scanners start probing within minutes. Only
 `/api/health`, for the load balancer's health check, answers without the password.
 

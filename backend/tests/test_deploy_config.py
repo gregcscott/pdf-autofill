@@ -1,4 +1,4 @@
-"""Settings and UI serving used by the production image on AWS (PLAN.md §7, M3)."""
+"""Settings and UI serving used by the production image on AWS (PLAN.md §6, M3)."""
 
 from pathlib import Path
 

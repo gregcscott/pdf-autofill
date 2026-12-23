@@ -13,7 +13,7 @@ template, and the system fills the form from that patient's data and produces a 
 - LLM labeling at upload, followed by human review
 - Values inserted **exactly as stored**, with a preview the user can edit
 - Text fields, and dropdowns where the value exactly matches an option. **The user ticks checkboxes and radio buttons in the preview**
-- UI first, synchronous API calls, no CLIs, no login
+- UI first, synchronous API calls, no CLIs, no real login (just one shared password on AWS)
 - Deploy to AWS
 
 ### Later milestones
@@ -33,7 +33,7 @@ Mapping expressions, additional field types, validation, async processing, flat/
 | **Scanned** | Mostly images, no text layer | Rejected until M7 |
 
 ### 2.2 Extract the fields
-**A. Determistically read PDF Structure**
+**A. Deterministically read PDF Structure**
 For every field, read: name, type, page, rectangle (coordinates on page), checkbox/radio export values, dropdown
 options, MaxLen, comb/multiline/Required/ReadOnly flags, JavaScript format actions, and tooltip. Everything is
 stored even where v1 doesn't use it, so later milestones don't need templates uploaded again.
@@ -138,7 +138,7 @@ purpose: missing fields, long names, accented characters. Same seed, same patien
                      FastAPI
             ingestion service · fill service
               │            │             │
-          Postgres     S3 / MinIO    Anthropic API
+          Postgres   S3 / SeaweedFS  Anthropic API
                       (blank PDFs)  (ingestion only)
 ```
 
@@ -202,8 +202,8 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 | M0 ✅ | Foundations | App shell, navigation, clinic picker, patient list | Repo, docker compose, migrations, sample forms, seed script | The app runs locally showing 2 clinics × 25 patients, and sample forms are sorted by kind |
 | M1 ✅ | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
 | M2 ✅ | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
-| M3 ✅ | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
-| M4 | Mapping expressions | Edit and preview mappings | Expressions (§3.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
+| M3 ✅ | AWS deployment | None | Terraform for §6, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
+| M4 | Mapping expressions | Edit and preview mappings | Expressions (§4.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
 | M5 | Validation | Warnings in the preview, rule editing in review | Rules from the PDF, the LLM and canonical fields | Bad or missing values are flagged. Missing required fields warn and need confirmation |
 | M6 | Async processing | Progress, leave and come back | SQS queue and worker | Long ingestions survive a closed tab |
 | M7 | Flat and scanned PDFs | Draw and adjust boxes in review | Convert to fillable at ingestion: detect lines and boxes, OCR, then label as usual | Flat sample forms work end to end |

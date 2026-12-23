@@ -1,4 +1,4 @@
-"""Fill a template PDF with final values and flatten it (PLAN.md §5).
+"""Fill a template PDF with final values and flatten it (PLAN.md §3).
 
 How a page is flattened, widget by widget:
 - The widget's own appearance is drawn into the page: a checkbox or radio button's "on" state when it's ticked

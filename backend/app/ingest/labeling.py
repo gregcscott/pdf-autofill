@@ -257,7 +257,7 @@ def page_text(request: PageRequest) -> str:
 
 
 class AnthropicLabeler:
-    """Real labeling with Claude. Every call costs money: see PLAN.md §6."""
+    """Real labeling with Claude. Every call costs money: see PLAN.md §9."""
 
     name = "anthropic"
 

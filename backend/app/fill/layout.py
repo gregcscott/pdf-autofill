@@ -1,4 +1,4 @@
-"""Fit a value into a form field's box (PLAN.md §5, long text).
+"""Fit a value into a form field's box (PLAN.md §3, long text).
 
 Text shrinks down to MIN_FONT_SIZE. If it still doesn't fit, as much as fits is shown, ending with a marker that
 points to the extra page where the full text is printed. Pure functions: `measure` gives a string's width in points

@@ -1,4 +1,4 @@
-"""Fill a template for a patient. Nothing about a fill is saved: no PDF, values or edits (PLAN.md §5)."""
+"""Fill a template for a patient. Nothing about a fill is saved: no PDF, values or edits (PLAN.md §3)."""
 
 from typing import Annotated
 from urllib.parse import quote

@@ -1,4 +1,4 @@
-"""Measure labeling accuracy against the hand-checked answer keys (PLAN.md §6).
+"""Measure labeling accuracy against the hand-checked answer keys (PLAN.md §9).
 
     python -m app.eval            # live: PAID Anthropic API calls. Asks before sending anything.
     python -m app.eval --replay   # free: scores the saved responses in tests/fixtures/labeling/

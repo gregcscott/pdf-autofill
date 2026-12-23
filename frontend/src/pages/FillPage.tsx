@@ -1,5 +1,5 @@
 // Fill a form: pick a patient and a ready template, check and edit every value, then download the filled PDF.
-// Nothing about a fill is saved (PLAN.md §5): values and edits live only in this page.
+// Nothing about a fill is saved (PLAN.md §3): values and edits live only in this page.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 

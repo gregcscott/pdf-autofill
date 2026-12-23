@@ -1,9 +1,9 @@
-"""Autofill (PLAN.md §5): look up a patient's values for a template's fields, then fill the PDF with the final values.
+"""Autofill (PLAN.md §3): look up a patient's values for a template's fields, then fill the PDF with the final values.
 
 Plain functions with no HTTP code, so a worker can run them later (M6). Nothing about a fill is saved: no PDF,
 values or edits. No LLM is involved.
 
-Values go in exactly as stored (§3.1): no formatting or transforms until mapping expressions (M4). In v1 the user
+Values go in exactly as stored (§4.1): no formatting or transforms until mapping expressions (M4). In v1 the user
 ticks checkboxes and radio buttons, so the record's value for those is only shown as a hint. A dropdown is filled
 only when the value exactly matches one of its options.
 """

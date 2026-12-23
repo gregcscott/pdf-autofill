@@ -1,4 +1,4 @@
-"""Sample forms and their answer keys (PLAN.md §6, §9).
+"""Sample forms and their answer keys (PLAN.md §8, §9).
 
 An answer key is a hand-checked record of which canonical field each form field should link to. The way to make
 one: upload the sample form, correct every link on the review screen, mark it ready, then save it as an answer key.

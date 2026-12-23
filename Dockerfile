@@ -1,4 +1,4 @@
-# Production image for AWS (PLAN.md §7, M3): the API, with the built React app served by FastAPI from /app/web.
+# Production image for AWS (PLAN.md §6, M3): the API, with the built React app served by FastAPI from /app/web.
 # Local development uses backend/Dockerfile and Vite instead (docker-compose.yml).
 #
 #   docker build --platform linux/arm64 -t pa-autofill .

@@ -2,7 +2,7 @@
 
 - Database: a separate `autofill_test` database on the same Postgres server, created fresh and migrated with
   Alembic for every test session.
-- No paid calls: tests never call the Anthropic API (PLAN.md §6). The API key is removed from the environment,
+- No paid calls: tests never call the Anthropic API (PLAN.md §9). The API key is removed from the environment,
   the app's labeler is replaced with a fake, and constructing the real client fails the test.
 - Storage: in memory.
 """
@@ -67,7 +67,7 @@ def seeded(engine: Engine) -> None:
 @pytest.fixture(autouse=True)
 def no_paid_llm_calls(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*args, **kwargs):
-        raise AssertionError("Tests must not create a real Anthropic client (PLAN.md §6). Use a fake labeler.")
+        raise AssertionError("Tests must not create a real Anthropic client (PLAN.md §9). Use a fake labeler.")
 
     monkeypatch.setattr(labeling.AnthropicLabeler, "__init__", refuse)
 
