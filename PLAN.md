@@ -7,13 +7,6 @@
 A user uploads blank payer PDF forms to build a shared template library. Later they pick a patient and a
 template, and the system fills the form from that patient's data and produces a PDF to download.
 
-| Phase | When | Input | Output | Sees patient data? |
-|---|---|---|---|---|
-| 1. Ingestion | Template upload | Blank PDF | Labeled form fields, each linked to a canonical field | No |
-| 2. Fill | User request | Template + patient + details typed in by the user | Filled, flattened PDF | Yes, but no LLM is involved |
-
-The LLM is only used on blank forms and field names, never on patient values.
-
 ### In current version
 - Fillable (AcroForm) PDFs only
 - Two test clinics with different field names and structure
@@ -24,7 +17,7 @@ The LLM is only used on blank forms and field names, never on patient values.
 - Deploy to AWS
 
 ### Later milestones
-Mapping expressions, validation, async processing, flat/scanned PDFs, real-data readiness.
+Mapping expressions, additional field types, validation, async processing, flat/scanned PDFs, real-data readiness.
 
 ---
 
@@ -35,23 +28,26 @@ Mapping expressions, validation, async processing, flat/scanned PDFs, real-data 
 | Kind | How to detect | v1 behavior |
 |---|---|---|
 | **AcroForm** (fillable) | `/AcroForm` with fields | Supported |
-| **XFA** (Adobe LiveCycle) | `/XFA` key in the AcroForm | Rejected with a clear message |
+| **XFA** (Adobe LiveCycle) | `/XFA` key in the AcroForm | Rejected |
 | **Flat, digital text** | No fields, has a text layer | Rejected until M7 |
 | **Scanned** | Mostly images, no text layer | Rejected until M7 |
 
 ### 2.2 Extract the fields
-**A. Structure, read in code.** For every field: name, type, page, rectangle, checkbox/radio export values, dropdown
+**A. Determistically read PDF Structure**
+For every field, read: name, type, page, rectangle (coordinates on page), checkbox/radio export values, dropdown
 options, MaxLen, comb/multiline/Required/ReadOnly flags, JavaScript format actions, and tooltip. Everything is
 stored even where v1 doesn't use it, so later milestones don't need templates uploaded again.
 
-**B. Meaning, from the LLM.** For each page we send:
-1. the page image with every field outlined and numbered (we draw the boxes, so positions come from the PDF)
+**B. Use an LLM to match fields to canonical schema**
+For each page we send the following as LLM input:
+1. the page image with every field outlined and numbered
 2. the field list from A, with the text found near each field
+3. The canonical schema that we're matching fields to
 
 and get back structured JSON per field: `label`, `description`, `section`, `canonical_field`, `confidence`, and,
-when nothing in the canonical schema fits, a `proposed_canonical_field`.
+when nothing in the canonical schema fits, a new `proposed_canonical_field`.
 
-**C. Human review.** The review screen shows the page with field overlays and the LLM's labels. The reviewer
+**C. Human review.** The review screen UI shows the page with field overlays and the LLM's labels. The reviewer
 corrects labels, changes canonical links, and approves or rejects proposed canonical fields. Status goes
 `processing → needs_review → ready`, or `failed` if ingestion errors out (the PDF and the fields read in step A
 are kept, so it can be retried). A template can only be marked ready once every proposal has a decision.
@@ -62,64 +58,13 @@ are kept, so it can be retried). A template can only be marked ready once every 
 
 ---
 
-## 3. Mapping: one canonical schema
-
-```
-form field ──(ingestion, reviewed)──▶ canonical field ◀──(clinic setup, seeded)── clinic field
-```
-
-- We own one canonical schema of roughly 100–150 fields, with names borrowed from FHIR R4 (`patient.name.given`, `coverage.member_id`, `prescriber.npi`, …).
-- Each form field links to at most one canonical field. Each clinic field links to at most one canonical field. Filling is a lookup through that link, with no per-form, per-clinic mapping.
-- **When a form field doesn't fit:** the LLM proposes a new canonical field and the reviewer approves it. It stays blank at fill time until a clinic field is linked to it, and the user can type the value in the preview.
-
-| Link | Created | Stored in |
-|---|---|---|
-| Form field → canonical field | Ingestion + review | `template_fields.canonical_key` |
-| Clinic field → canonical field | Clinic setup (seeded for now) | `clinic_field_links` |
-
-### 3.1 Values go in as is
-v1 does no transforms: no date reformatting, name joining or splitting, or code translation. The canonical schema
-therefore carries common variants as separate fields (for example full name as well as given and family name).
-A clinic that stores only one variant leaves the other blank.
-
-### 3.2 Mapping expressions (M4)
-M4 replaces plain links with small, safe expressions for:
-- splitting and joining (names, addresses, diagnosis lists)
-- formatting (dates, phones)
-- code to checkbox (`F` → tick "Female"; true/false → Yes/No)
-- choosing among many (primary or secondary insurance)
-- constants and computed values (clinic address, age)
-
-Leading option: JMESPath plus a fixed set of operations. Decide at the start of M4.
-
----
-
-## 4. Clinic data
-
-- Each clinic has a versioned **JSON Schema** describing its own patient data, seeded directly into the database.
-- Patients are **JSONB documents** in their clinic's shape.
-
-**Test clinics** differ in field names and structure, but store values in form-ready formats (dates as `MM/DD/YYYY`).
-Messier values, such as `19800412`, arrive with M4.
-- **Clinic A, flat:** abbreviated snake_case, such as `pt_first_nm` and `ins_member_no`
-- **Clinic B, nested:** `name.given`, `coverage.memberId`, and so on
-
-**Seed script:** Faker plus small curated code lists, about 25 patients per clinic. It includes edge cases on
-purpose: missing fields, long names, accented characters. Same seed, same patients every time.
-
----
-
-## 5. Phase 2: Filling
+## 3. Phase 2: Filling
 
 1. Load the template's fields and the clinic's links, and look up each value in the patient record.
 2. **Preview:** every form field with its value, blanks highlighted. The user edits values, types in request details (drug, procedure, diagnosis, urgency) where the patient record has none, and ticks boxes.
 3. Fill the PDF, generate the field appearances, **flatten**, and return it.
 
-**Nothing about a fill is saved:** no PDF, values or edits. Each fill starts fresh.
-
-**Until M5, the preview is the only check on values.**
-
-**Details to get right**
+**Fill details**
 - **Long text:** shrink to a minimum size, then continue on an extra page.
 - **Checkbox values** must exactly match the PDF's own state names.
 - **Fonts:** embed one that covers accented characters.
@@ -138,16 +83,54 @@ publishing our source for a hosted service.
 
 ---
 
-## 6. Rules
+## 4. Schema Mapping: one canonical schema
 
-- **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
-- **One shared password on AWS (M3), no real login.** The URL is public (it shows up in Certificate Transparency logs), so the whole app sits behind a single shared password (HTTP basic auth). Everyone who has the password can edit templates and trigger paid LLM calls, so share it narrowly and set a monthly spend limit on the Anthropic account.
-- **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field), stored in `samples/answer-keys/`. A key is made in the app: upload the sample form, correct every link in review, mark it ready, then "Save as answer key". Measuring a form against its key needs real LLM calls, so it's a separate command (`make eval`) run by hand when prompts or models change, not part of `make test`. It reports accuracy, link recall and link precision per form, and writes a report to `samples/eval-results/`.
-- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send and asks first. A live `make eval` also saves the responses to `backend/tests/fixtures/labeling/` for the tests to replay; `make eval-replay` scores them again for free. `make up-fake` runs the app with a labeler that reads tooltips and makes no calls. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
+```
+form field ──(ingestion, reviewed)──▶ canonical field ◀──(clinic setup, seeded)── clinic field
+```
+
+- We own one canonical schema of roughly 100–150 fields, with names borrowed from FHIR R4 (`patient.name.given`, `coverage.member_id`, `prescriber.npi`, …).
+- Each form field links to at most one canonical field. Each clinic field links to at most one canonical field. Filling is a lookup through that link, with no per-form, per-clinic mapping.
+- **When a form field doesn't fit:** the LLM proposes a new canonical field and the reviewer approves it. It stays blank at fill time until a clinic field is linked to it, and the user can type the value in the preview.
+
+| Link | Created | Stored in |
+|---|---|---|
+| Form field → canonical field | Ingestion + review | `template_fields.canonical_key` |
+| Clinic field → canonical field | Clinic setup (seeded for now) | `clinic_field_links` |
+
+### 4.1 Values go in as is
+v1 does no transforms: no date reformatting, name joining or splitting, or code translation. The canonical schema
+therefore carries common variants as separate fields (for example full name as well as given and family name).
+A clinic that stores only one variant leaves the other blank.
+
+### 4.2 Mapping expressions (M4)
+M4 replaces plain links with small, safe expressions for:
+- splitting and joining (names, addresses, diagnosis lists)
+- formatting (dates, phones)
+- code to checkbox (`F` → tick "Female"; true/false → Yes/No)
+- choosing among many (primary or secondary insurance)
+- constants and computed values (clinic address, age)
+
+Leading option: JMESPath plus a fixed set of operations. Decide at the start of M4.
 
 ---
 
-## 7. Architecture
+## 5. Clinic data
+
+- Each clinic has a versioned **JSON Schema** describing its own patient data, seeded directly into the database.
+- Patients are **JSONB documents** in their clinic's shape.
+
+**Test clinics** differ in field names and structure, but store values in form-ready formats (dates as `MM/DD/YYYY`).
+Messier values, such as `19800412`, arrive with M4.
+- **Clinic A, flat:** abbreviated snake_case, such as `pt_first_nm` and `ins_member_no`
+- **Clinic B, nested:** `name.given`, `coverage.memberId`, and so on
+
+**Seed script:** Faker plus small curated code lists, about 25 patients per clinic. It includes edge cases on
+purpose: missing fields, long names, accented characters. Same seed, same patients every time.
+
+---
+
+## 6. Architecture
 
 ```
         React UI (upload, review, fill, download)
@@ -210,7 +193,7 @@ template_fields(id, template_id, position, pdf_field_name, field_type, page, rec
 
 ---
 
-## 8. Milestones
+## 7. Milestones
 
 Each feature is built **UI first** against stubbed responses, then the real API behind it.
 
@@ -228,11 +211,20 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 
 ---
 
-## 9. Sample forms
+## 8. Sample forms
 
 A mix of pharmacy and medical forms, covering fillable, flat and XFA where we can find them. They're saved in
 `samples/forms/` with a `manifest.json` (source URL, date retrieved, kind). They're public payer documents used only for
 internal testing, so the PDFs are git-ignored and not redistributed.
+
+---
+
+## 9. Rules
+
+- **Synthetic data only until M8.** Without login, a BAA and audit logs, real patient data must not go into any environment.
+- **One shared password on AWS (M3), no real login.** The URL is public (it shows up in Certificate Transparency logs), so the whole app sits behind a single shared password (HTTP basic auth). Everyone who has the password can edit templates and trigger paid LLM calls, so share it narrowly and set a monthly spend limit on the Anthropic account.
+- **Accuracy is measured.** Each sample form gets a hand-checked answer key (form field → canonical field), stored in `samples/answer-keys/`. A key is made in the app: upload the sample form, correct every link in review, mark it ready, then "Save as answer key". Measuring a form against its key needs real LLM calls, so it's a separate command (`make eval`) run by hand when prompts or models change, not part of `make test`. It reports accuracy, link recall and link precision per form, and writes a report to `samples/eval-results/`.
+- **Automated tests never call the Anthropic API.** All LLM calls go through one small client interface. Tests use a fake client that returns saved responses (for example, replaying one real labeling run per sample form), so `make test` is free and gives the same result every run. Only an explicit command such as `make eval` makes paid calls, and it prints how many forms and pages it will send and asks first. A live `make eval` also saves the responses to `backend/tests/fixtures/labeling/` for the tests to replay; `make eval-replay` scores them again for free. `make up-fake` runs the app with a labeler that reads tooltips and makes no calls. **The user runs these commands by hand. Claude never runs them**, including the one-time runs that record responses for the tests: Claude prepares the command and asks the user to run it.
 
 ---
 

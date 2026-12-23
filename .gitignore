@@ -16,6 +16,8 @@ frontend/dist/
 # Sample payer forms: public documents for internal testing only, not redistributed.
 samples/forms/pdfs/
 
+# Editor and OS files
+.vscode/
 .DS_Store
 
 # Terraform: state holds the database password
