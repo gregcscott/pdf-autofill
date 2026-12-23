@@ -3,21 +3,20 @@
 Fills blank payer prior authorization PDF forms with a clinic's patient data. See [PLAN.md](PLAN.md) for the
 design, decisions and milestones.
 
-**Synthetic data only.** There is no login, BAA or audit logging yet, so real patient data must not be used
-(see PLAN.md §6).
+**Synthetic data only.** There is no login, BAA or audit logging yet, so real patient data must not be used.
 
 ## Run it locally
 
 Needs Docker Desktop.
 
 ```sh
-make up-fake # build and start Postgres, S3 storage, the API and the web app, with the free fake labeler
+make up-fake # build and start Postgres, S3 storage, the API and the web app, with the fake labeler
 make seed    # load the canonical schema, 2 test clinics and 25 synthetic patients each
 make forms   # download the sample payer forms (not stored in git)
 ```
 
 `make up` starts the same stack with real LLM labeling: every form uploaded then sends its pages to the
-Anthropic API (paid), using `ANTHROPIC_API_KEY` from `.env` in the repo root. With `make up-fake`, labels come
+Anthropic API, using `ANTHROPIC_API_KEY` from `.env` in the repo root. With `make up-fake`, labels come
 from the PDF's own tooltips and nothing is linked to the canonical schema.
 
 - Web app: http://localhost:5173
@@ -37,13 +36,13 @@ Accuracy is measured against answer keys for the sample forms (`samples/answer-k
 sample form, check every link by hand, mark it ready and click **Save as answer key**. Then:
 
 ```sh
-make eval          # PAID: labels every sample form that has an answer key, scores it, records responses
-make eval-replay   # free: scores the recorded responses again
+make eval          # labels every sample form that has an answer key, scores it, records responses
+make eval-replay   # scores the recorded responses again
 ```
 
 `make eval` lists the forms and pages it will send and asks before sending anything. It writes a report to
 `samples/eval-results/` and saves the responses to `backend/tests/fixtures/labeling/`, which `make test`
-replays. `make test` never calls the API.
+replays.
 
 ## Filling a form
 
@@ -51,7 +50,7 @@ Under **Fill a form**, pick a patient (from the clinic chosen in the top bar) an
 field starts with the patient's value, read through the canonical links exactly as stored. Type in the request
 details, tick the boxes (the record's value is shown next to them as a hint), check the rest against the page
 preview, then **Download PDF**. The PDF is filled and flattened; text that doesn't fit, even shrunk, is printed in
-full on a continuation sheet at the end. Signatures stay blank. Nothing about a fill is saved.
+full on a continuation sheet at the end. Signatures stay blank.
 
 ## Deploying to AWS
 
