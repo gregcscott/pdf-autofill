@@ -1,4 +1,4 @@
-# PDF Autofill for Prior Authorization: Plan (v0.4)
+# PDF Autofill for Prior Authorization: Plan
 
 ---
 
@@ -14,19 +14,17 @@ template, and the system fills the form from that patient's data and produces a 
 
 The LLM is only used on blank forms and field names, never on patient values.
 
-### In v1 (M0 to M2)
+### In current version
 - Fillable (AcroForm) PDFs only
 - Two test clinics with different field names and structure
 - LLM labeling at upload, followed by human review
 - Values inserted **exactly as stored**, with a preview the user can edit
 - Text fields, and dropdowns where the value exactly matches an option. **The user ticks checkboxes and radio buttons in the preview**
 - UI first, synchronous API calls, no CLIs, no login
+- Deploy to AWS
 
 ### Later milestones
-AWS, mapping expressions, validation, async processing, flat/scanned PDFs, real-data readiness (§8).
-
-### Not scheduled
-XFA forms, attachments, e-signature, fax or electronic submission, LLM-drafted clinical text, a clinic-schema API.
+Mapping expressions, validation, async processing, flat/scanned PDFs, real-data readiness.
 
 ---
 
@@ -219,9 +217,9 @@ Each feature is built **UI first** against stubbed responses, then the real API 
 | # | Milestone | UI | Backend | Done when |
 |---|---|---|---|---|
 | M0 ✅ | Foundations | App shell, navigation, clinic picker, patient list | Repo, docker compose, migrations, sample forms, seed script | The app runs locally showing 2 clinics × 25 patients, and sample forms are sorted by kind |
-| M1 🔨 | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
-| M2 🔨 | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
-| M3 🔨 | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
+| M1 ✅ | Template ingestion | Upload, template list, review screen with overlays | Kind detection, field extraction, LLM labeling, canonical field proposals, answer keys | A user uploads a sample form, corrects it, and marks it ready. We have accuracy numbers |
+| M2 ✅ | Autofill | Patient and form picker, editable preview, download | Value lookup, PDF fill and flatten | A user at either clinic fills and downloads a correct PDF |
+| M3 ✅ | AWS deployment | None | Terraform for §7, longer load balancer timeout for ingestion | Testers can use it at a URL, with synthetic data |
 | M4 | Mapping expressions | Edit and preview mappings | Expressions (§3.2), messier test data | Dates, names and checkboxes fill correctly from unformatted data |
 | M5 | Validation | Warnings in the preview, rule editing in review | Rules from the PDF, the LLM and canonical fields | Bad or missing values are flagged. Missing required fields warn and need confirmation |
 | M6 | Async processing | Progress, leave and come back | SQS queue and worker | Long ingestions survive a closed tab |
